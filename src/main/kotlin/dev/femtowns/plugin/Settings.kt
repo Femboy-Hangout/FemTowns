@@ -1,0 +1,53 @@
+package dev.femtowns.plugin
+
+import org.bukkit.configuration.ConfigurationSection
+
+/** Everything in config.yml. Never changes: a reload makes a new one. */
+data class Settings(
+    val bedrockForms: Boolean = true,
+    val towns: Towns = Towns(),
+) {
+    data class Towns(
+        val mostOnServer: Int = 40,
+        val perPlayer: Int = 1,
+        val daysUntilNextClaim: Int = 7,
+        val playtimeHours: Int = 5,
+        val helpers: Int = 3,
+        val daysBetweenRenames: Int = 7,
+    )
+
+    companion object {
+        const val FILE = "config.yml"
+
+        /** Reads [yaml]. Anything missing or wrong uses its default; wrong values are told to [warn]. */
+        fun read(yaml: ConfigurationSection, warn: (String) -> Unit): Settings {
+            fun number(key: String, default: Int, range: IntRange): Int {
+                if (!yaml.contains(key, true)) return default
+                val value = yaml.get(key)
+                if (value is Int && value in range) return value
+                warn("[$FILE] '$key' has to be a whole number from ${range.first} to ${range.last}, not '$value' - using $default.")
+                return default
+            }
+
+            fun toggle(key: String, default: Boolean): Boolean {
+                if (!yaml.contains(key, true)) return default
+                (yaml.get(key) as? Boolean)?.let { return it }
+                warn("[$FILE] '$key' has to be true or false, not '${yaml.get(key)}' - using $default.")
+                return default
+            }
+
+            val towns = Towns()
+            return Settings(
+                bedrockForms = toggle("bedrock-forms", true),
+                towns = Towns(
+                    mostOnServer = number("towns.most-on-server", towns.mostOnServer, 0..1000),
+                    perPlayer = number("towns.per-player", towns.perPlayer, 1..100),
+                    daysUntilNextClaim = number("towns.days-until-next-claim", towns.daysUntilNextClaim, 0..365),
+                    playtimeHours = number("towns.playtime-hours", towns.playtimeHours, 0..10_000),
+                    helpers = number("towns.helpers", towns.helpers, 0..50),
+                    daysBetweenRenames = number("towns.days-between-renames", towns.daysBetweenRenames, 0..365),
+                ),
+            )
+        }
+    }
+}

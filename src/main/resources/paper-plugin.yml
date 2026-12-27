@@ -1,0 +1,29 @@
+name: FemTowns
+version: '${project.version}'
+main: dev.femtowns.plugin.FemTownsPlugin
+api-version: '26.3'
+folia-supported: true
+authors: [FemTowns]
+description: Traveller camps you can claim and grow into towns, for Paper and Folia.
+dependencies:
+  server:
+    # Protects towns. Without it nothing can be claimed.
+    Lands:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # Required: knows who's on Bedrock and sends them Cumulus forms, also when Geyser runs on the proxy.
+    # Without join-classpath a Paper plugin can't see its classes, and Bedrock players silently get chest menus.
+    floodgate:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    # Has to stay optional: behind a proxy, Geyser is only on the proxy, and FemTowns wouldn't start on the server.
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  femtowns.admin:
+    description: Allows the /femtowns staff commands.
+    default: false

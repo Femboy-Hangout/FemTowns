@@ -1,0 +1,61 @@
+# FemTowns texts, in MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+# Edit, then run /femtowns reload. A text you delete from this file uses the default again, and the console names it.
+#
+# Words in <angle brackets> that aren't colours or styles are filled in by FemTowns.
+# The colours used by default: pink #ff7eb6, lavender #c084fc, green #7ee8a2, red #ff6b81, gray #a1a1aa.
+
+# Put in front of every FemTowns chat message. Set it to "" for no prefix.
+prefix: "<dark_gray>[</dark_gray><gradient:#ff7eb6:#c084fc>FemTowns</gradient><dark_gray>]</dark_gray> "
+
+menu:
+  # Chest menus can't type, so Java players get this window's buttons when they have to type something.
+  done: "Done"
+  cancel: "Cancel"
+
+# Only staff see these.
+admin:
+  # /femtowns. <version>
+  status-header: "<color:#c084fc>FemTowns <version></color>"
+  # <lands>, <bedrock>, <database>: the parts below.
+  status-lands: "<color:#a1a1aa>Lands:</color> <lands>"
+  status-bedrock: "<color:#a1a1aa>Bedrock:</color> <bedrock>"
+  status-database: "<color:#a1a1aa>Database:</color> <database>"
+  # <version>
+  lands-works: "<color:#7ee8a2><version>, towns are protected</color>"
+  lands-missing: "<color:#ff6b81>not installed or didn't start, so nothing can be claimed</color>"
+  lands-doesnt-fit: "<color:#ff6b81>this version doesn't fit FemTowns, so nothing can be claimed</color>"
+  # <plugins>
+  bedrock-works: "<color:#7ee8a2>forms are on (<plugins>)</color>"
+  bedrock-off: "<color:#a1a1aa>forms are turned off in config.yml, everyone gets chest menus</color>"
+  bedrock-missing: "<color:#ff6b81>Floodgate isn't running, so everyone gets chest menus</color>"
+  # <problem>
+  bedrock-broken: "<color:#ff6b81>forms don't work, Bedrock players get chest menus: <problem></color>"
+  database-works: "<color:#7ee8a2>works</color>"
+  database-broken: "<color:#ff6b81>doesn't work, so nothing can be claimed. See the console</color>"
+  commands: "<color:#a1a1aa>/femtowns reload, menu, landtest</color>"
+
+  reloaded: "<color:#7ee8a2>Settings and texts reloaded.</color>"
+  # <file>, <problem>
+  reload-failed: "<color:#ff6b81>There's a mistake in <file>, so nothing changed.</color> <color:#a1a1aa><problem></color>"
+  players-only: "<color:#ff6b81>Only players can open a menu.</color>"
+  not-without-lands: "<color:#ff6b81>That needs Lands, and it isn't working. See /femtowns.</color>"
+
+  # /femtowns menu: a menu that does nothing, to check that every kind opens on Java and Bedrock.
+  test:
+    title: "Test menu"
+    text: "<color:#a1a1aa>Nothing here costs anything. Try every button.</color>"
+    question-button: "Ask me something"
+    question-hint: "Opens a yes or no question"
+    typing-button: "Let me type"
+    typing-hint: "Opens a text box"
+    question-title: "Are you sure?"
+    question-text: "<color:#a1a1aa>Closing this has to count as no.</color>"
+    yes-button: "Yes"
+    no-button: "No"
+    typing-title: "Name your town"
+    typing-label: "Town name"
+    said-yes: "<color:#7ee8a2>You said yes.</color>"
+    said-no: "<color:#a1a1aa>You said no, or closed it.</color>"
+    # <text>
+    typed: "<color:#7ee8a2>You typed:</color> <white><text></white>"
+    closed-typing: "<color:#a1a1aa>You closed it without typing anything.</color>"

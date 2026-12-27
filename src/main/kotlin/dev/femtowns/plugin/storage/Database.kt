@@ -1,0 +1,97 @@
+package dev.femtowns.plugin.storage
+
+import java.io.File
+import java.sql.Connection
+import java.util.Properties
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
+
+/**
+ * The H2 database in `plugins/FemTowns/database.mv.db`. Everything runs on its own thread, one job after the other, so
+ * the server never waits for the disk and two jobs can never mix. A job is all or nothing: if it throws, everything it
+ * changed is undone.
+ *
+ * [upgrades] brings an older database up to date: the first entry makes version 1 out of an empty one, the second
+ * makes version 2, and so on. Never change an entry that has been released, always add a new one.
+ */
+class Database(private val folder: File, private val upgrades: List<List<String>> = UPGRADES) : AutoCloseable {
+    private val thread = Executors.newSingleThreadExecutor { job -> Thread(job, "FemTowns database") }
+    private val connection: Connection
+
+    init {
+        folder.mkdirs()
+        try {
+            // The driver is used directly, not through DriverManager, so another plugin's H2 can't get in the way.
+            // DB_CLOSE_ON_EXIT=FALSE: close() does it, after the last job.
+            connection = org.h2.Driver().connect(
+                "jdbc:h2:file:${File(folder, "database").absolutePath};DB_CLOSE_ON_EXIT=FALSE",
+                Properties().apply { put("user", "sa"); put("password", "") },
+            ) ?: error("H2 refused the database")
+            try {
+                upgrade()
+                connection.autoCommit = false
+            } catch (e: Exception) {
+                connection.close()
+                throw e
+            }
+        } catch (e: Exception) {
+            thread.shutdown()
+            throw e
+        }
+    }
+
+    /** Runs [job] on the database thread. The answer arrives there too: go back to the right scheduler before using it. */
+    fun <T> run(job: (Connection) -> T): CompletableFuture<T> {
+        val answer = CompletableFuture<T>()
+        try {
+            thread.execute {
+                try {
+                    val result = job(connection)
+                    connection.commit()
+                    answer.complete(result)
+                } catch (e: Throwable) {
+                    runCatching { connection.rollback() }
+                    answer.completeExceptionally(e)
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            answer.completeExceptionally(IllegalStateException("The database is already closed", e))
+        }
+        return answer
+    }
+
+    private fun upgrade() {
+        connection.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS ft_version (version INT NOT NULL)") }
+        val version = connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT MAX(version) FROM ft_version").use { if (it.next()) it.getInt(1) else 0 }
+        }
+        // An older FemTowns doesn't know what's in there, and could break it.
+        check(version <= upgrades.size) { "the database was made by a newer FemTowns (version $version, this one knows ${upgrades.size})" }
+        if (version == upgrades.size) return
+        if (version > 0) {
+            val copy = File(folder, "database-before-version-${upgrades.size}.zip")
+            if (!copy.exists()) connection.prepareStatement("BACKUP TO ?").use { it.setString(1, copy.absolutePath); it.execute() }
+        }
+        // H2 saves every CREATE and ALTER right away, so each version is noted as soon as it's done.
+        for (next in version until upgrades.size) {
+            connection.createStatement().use { statement ->
+                upgrades[next].forEach(statement::execute)
+                statement.execute("INSERT INTO ft_version VALUES (${next + 1})")
+            }
+        }
+    }
+
+    /** Finishes the jobs that are waiting, then closes. */
+    override fun close() {
+        thread.shutdown()
+        thread.awaitTermination(30, TimeUnit.SECONDS)
+        connection.close()
+    }
+
+    companion object {
+        /** Empty until camps need saving (milestone 2). Statements have to be safe to run twice (IF NOT EXISTS). */
+        val UPGRADES: List<List<String>> = emptyList()
+    }
+}

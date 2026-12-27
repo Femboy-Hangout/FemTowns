@@ -1,0 +1,78 @@
+# FemTowns architecture
+
+[Back to the README](../README.md) · [Contributing](../CONTRIBUTING.md) · [How the Fem plugins fit together](https://github.com/Femboy-Hangout/FemItems/blob/main/docs/plugin-ecosystem.md)
+
+A map of the code for developers: what exists, and where new code goes.
+
+## What exists (0.2.1)
+
+Under `src/main/kotlin/dev/femtowns/plugin/`:
+
+| File | What |
+| --- | --- |
+| `FemTownsPlugin.kt` | Startup, shutdown and reloading. Without a working Lands or database nothing can be claimed, and the console says why |
+| `StaffCommand.kt` | `/femtowns`, with the test menu |
+| `Settings.kt`, `Messages.kt`, `MissingKeys.kt` | `config.yml` and `messages.yml`, see [configuration](configuration.md) |
+| `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
+| `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
+| `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java |
+| `bedrock/BedrockForms.kt` | Who's on Bedrock, and sending them forms |
+| `bedrock/Forms.kt`, `bedrock/Bridges.kt` | The only code that names Floodgate, Geyser or form classes |
+| `storage/Database.kt` | The H2 database on its own thread, with upgrades |
+| `lands/LandsTowns.kt` | The only class that changes anything in Lands: creating, protecting, giving access to and deleting a town's land |
+| `lands/LandNames.kt` | Names Lands accepts, also from Bedrock names |
+| `lands/TownArea.kt` | Which chunks belong to a town |
+| `lands/LandTest.kt` | `/femtowns landtest`, only for milestone 0. Goes away in milestone 3 |
+
+## Where new code goes
+
+Packages under `dev.femtowns.plugin`, split by feature like FemItems. The class names are a guide, not a promise.
+
+| Package | Milestone | What belongs there |
+| --- | --- | --- |
+| `camps` | 2 | `CampRegistry` (which camps there are), `CampGuard`, and the bootstrapper that loads the data pack |
+| `towns` | 3 | `Town`, `TownService`, `Helpers`, `TownMenu` |
+| `economy` | 3 | `Payments`: take, finish or refund, exactly once |
+| `buildings` | 4 | `Layout`, `BuildingPlacer`, `YardGuard`, `Upgrades` |
+| `residents` | 5 | `Residents`, `ResidentGuard`, `ResidentClicks`, `Trades` |
+| `workers` | 6 | `Worker`, `WorkerStorage`, `WorkerMenu` |
+| `placeholders` | 7 | `TownsExpansion` |
+
+Rules like "how much did this worker make?" (`WorkerStorage`) and "what happens to this payment after a crash?" (`Payments`) take plain values and give an answer, so unit tests can check them without a server.
+
+Files in `src/main/resources/`: `paper-plugin.yml`, `config.yml`, `messages.yml`, and later `trades.yml`, `workers.yml`, `layouts/<style>.yml`, and `femtowns_datapack/` with the camps and buildings.
+
+## Lands
+
+A town is an admin land. That alone isn't enough, as the first tests showed:
+
+- Lands won't create a land without a creator, and makes the creator its owner, which uses up the player's only slot.
+- So right after creating it, `LandsTowns` hands the land to a fixed "nobody" id, takes the founder out of it, and puts back the land they were editing in Lands.
+- The founder gets in through Lands' system flags. Those only work for players who are **not** trusted in the land.
+- **System flags aren't saved.** They're given again on every join and after Lands loads. Lands only knows a player a moment after they join, so FemTowns keeps trying for 30 seconds.
+- Save the land's ULID, never its name.
+- Never change the "nobody" id. It owns every existing town.
+
+Lands can answer on another thread. Go to the right region or entity scheduler before touching the world or a player.
+
+## Bedrock
+
+A menu is described once as a `Screen` and opened with `Menus.open`, so a feature can't have a chest menu and forget the form.
+
+- What a button does runs on the player's own thread, at most once. Still check everything again in there: a form can stay open for a long time.
+- If no form can be sent, the normal menu opens and the console says so once.
+- Only touch `Forms` and the bridges after checking the plugin is enabled. Floodgate can fail to start, and Geyser often isn't there.
+- In Cumulus 1.1.2 (the form library), `closedOrInvalidResultHandler` with a plain `Runnable` skips answers it can't read. Use the kind with a parameter.
+
+## Dependencies
+
+| Plugin | Needed? | For |
+| --- | --- | --- |
+| Lands | Yes, to claim towns | Protection. Built against the 9.8.0 API, never bundled |
+| VaultUnlocked and an economy | Yes, to claim towns (milestone 3) | Payments |
+| Floodgate | **Yes, FemTowns doesn't load without it** | Bedrock forms (Cumulus) |
+| Geyser-Spigot | No | A second way to send forms, if it's on the same server. Never make it required: on the SMP it only runs on the proxy |
+| WorldGuard | No | Keeping camps out of regions (milestone 2) |
+| PlaceholderAPI | No | Placeholders (milestone 7) |
+
+H2 is bundled in the jar, as in FemQuests.

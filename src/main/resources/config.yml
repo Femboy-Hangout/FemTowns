@@ -1,0 +1,19 @@
+# FemTowns settings. Edit, then run /femtowns reload. Every text players see is in messages.yml.
+# A setting you delete, or one that isn't a sensible number, uses its default again. The console names it.
+
+# Bedrock players get real Bedrock forms (Cumulus, through Floodgate). false = chest menus for everyone.
+bedrock-forms: true
+
+towns:
+  # Once the server has this many towns, no camp can be claimed.
+  most-on-server: 40
+  # Towns one player can have.
+  per-player: 1
+  # Days before someone can claim again after giving up their town.
+  days-until-next-claim: 7
+  # Hours someone has to have played before their first claim, so new alt accounts can't grab camps. 0 = none.
+  playtime-hours: 5
+  # Players a founder can add as helpers.
+  helpers: 3
+  # Days between two name changes of a town.
+  days-between-renames: 7
