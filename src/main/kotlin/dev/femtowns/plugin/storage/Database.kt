@@ -91,7 +91,19 @@ class Database(private val folder: File, private val upgrades: List<List<String>
     }
 
     companion object {
-        /** Empty until camps need saving (milestone 2). Statements have to be safe to run twice (IF NOT EXISTS). */
-        val UPGRADES: List<List<String>> = emptyList()
+        /** Statements have to be safe to run twice (IF NOT EXISTS). */
+        val UPGRADES: List<List<String>> = listOf(
+            // 0.3.0: camps. x and z are the campfire; y is empty until someone has been near.
+            listOf(
+                """
+                CREATE TABLE IF NOT EXISTS ft_camps (
+                    id INT PRIMARY KEY, world UUID NOT NULL, x INT NOT NULL, z INT NOT NULL, y INT,
+                    made_at BIGINT NOT NULL, found_by UUID, found_at BIGINT, removed BOOLEAN DEFAULT FALSE NOT NULL,
+                    UNIQUE (world, x, z)
+                )
+                """,
+                "CREATE TABLE IF NOT EXISTS ft_staff_log (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at BIGINT NOT NULL, who VARCHAR(64) NOT NULL, what VARCHAR(500) NOT NULL)",
+            ),
+        )
     }
 }

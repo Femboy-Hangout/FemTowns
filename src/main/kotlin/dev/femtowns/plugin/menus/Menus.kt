@@ -30,7 +30,8 @@ class Menus(private val plugin: Plugin, private val forms: BedrockForms) {
         private val answered = AtomicBoolean()
 
         fun take(action: () -> Unit) {
-            if (!answered.compareAndSet(false, true)) return
+            // A form can still be open while the plugin is reloaded. Its answer is for the old copy, so it counts as closed.
+            if (!answered.compareAndSet(false, true) || !plugin.isEnabled) return
             player.scheduler.run(plugin, {
                 if (player.isOnline) {
                     if (player.openInventory.topInventory.holder is ChestMenu) player.closeInventory()

@@ -20,9 +20,9 @@ One at a time. Each one ends with its [test checklist](testing.md#checklists) pa
 
 | # | Version | Milestone | Done when | Status |
 | --- | --- | --- | --- | --- |
-| 0 | 0.1 | Lands proof | All ten checks pass on the Lands version the SMP runs (9.8.1) | 🔨 passes on 9.1.1 |
+| 0 | 0.1 | Lands proof | All ten checks pass on the Lands version the SMP runs (9.8.1) | ✅ |
 | 1 | 0.2 | Groundwork: settings, texts, database, menus with Bedrock forms, CI | Loads cleanly on Paper 26.4.1 and Folia 26.3; a test menu opens on Java and Bedrock | 🔨 built, needs a Bedrock player |
-| 2 | 0.3 | Camps | New land has camps in good spots, not too many, and exploring doesn't get slower | ⬜ |
+| 2 | 0.3 | Camps | New land has camps in good spots, not too many, and exploring doesn't get slower | 🔨 built, needs trying by hand |
 | 3 | 0.4 | Claiming | You can buy a camp, and no crash or double click ever loses money or a town | ⬜ |
 | 4 | 0.5 | Upgrades, up to Homestead | An upgrade never touches a yard | ⬜ |
 | 5 | 0.6 | Residents and trades | No duplicate or missing villagers after restarts and chunk reloads | ⬜ |
@@ -36,13 +36,10 @@ Bedrock forms are part of milestone 1, before any feature needs a menu, so nothi
 
 ### Camps (milestone 2)
 
-- **C1 Part of the world.** Camps generate in new land like villages and ruins do, from a data pack inside the plugin. Land that's already been explored doesn't get any.
-- **C2 Tiny.** A few tents, a campfire, a hitching post, 3 villagers and up to 2 horses, in about 16 x 16 blocks. A few versions, so they don't all look the same.
-- **C3 Where.** Overworld, in fairly flat and dry biomes, about one every 2,000 blocks and away from other structures. They stay until someone claims them.
-- **C4 Remembering them.** FemTowns notes every camp when it generates, so it can protect it, list it and sell it once.
-- **C5 Protecting it.** Before it's claimed, nobody can break it, hurt its villagers or take its horses. Players can't claim it with Lands either.
-- **C6 `/camps`** lists the camps that have been found and can still be claimed, with a rough direction.
-- **C7 Getting close and finding one.** Within about 150 blocks, a message above the hotbar says "You smell a campfire to the west". A tall smoke column shows the way. The first time someone finds a camp, chat says so with a rough direction. Players can mute that.
+Built, see [Camps](camps.md) for how they work. Camps are found by exploring, can't be damaged, and their land can't be claimed with Lands.
+
+Still to come with claiming:
+
 - **C8 Server limit.** At most 40 towns. When it's full, camps can't be claimed until a town is given up.
 - **C9 The name.** Lands has its own camps, so texts say "travellers" or "traveller camp". Once it's paid for, it's always called a town.
 
@@ -70,7 +67,7 @@ Lands uses Settlement, Hamlet, Village, Town, Borough and City for its own level
 - **U1 Handing in materials** a bit at a time, with a progress bar. Money is only taken at the final confirm.
 - **U2 Building.** Buildings appear one at a time, spread out so the server doesn't lag.
 - **U3 Yards.** The only place founders and helpers can build. Upgrades never touch them.
-- **U4 Buildings as files.** `.nbt` files made in game with structure blocks, so builders don't need code. Simple boxes stand in until they're ready.
+- **U4 Buildings as files.** `.nbt` files made in game with structure blocks, so builders don't need code. The game's own buildings are used first, see [Decided](#decided).
 
 ### Residents and trades (milestone 5)
 
@@ -123,11 +120,13 @@ All under `/femtowns`, with the permission `femtowns.admin`, which is off by def
 | --- | --- | --- |
 | *(nothing)* | Version, and whether Lands, Bedrock forms and the database work | ✅ 1 |
 | `reload` | Reads the settings and texts again | ✅ 1 |
-| `camps [page]` | Every known camp: number, place, claimed or not | 2 |
-| `info` | About the camp or town you're standing in | 2 |
-| `tp <camp or town>` | Takes you there | 2 |
-| `spawncamp` | Puts a camp where you stand, for events and testing | 2 |
-| `removecamp <camp>` | Takes an unclaimed camp off the list and removes its villagers and horses | 2 |
+| `menu` | The staff menu, with the camps. Towns come in 3 | ✅ 2 |
+| `camps [page]` | Every known camp: number, place, found or not | ✅ 2 |
+| `info` | About the camp you're standing in. Towns come in 3 | ✅ 2 |
+| `tp <camp>` | Takes you there. Towns come in 3 | ✅ 2 |
+| `findcamp` | Takes you to a camp in land nobody has been to | ✅ 2 |
+| `spawncamp` | Puts a camp where you stand, for events and testing | ✅ 2 |
+| `removecamp <camp>` | Takes an unclaimed camp off the list and removes its villagers and horses | ✅ 2 |
 | `list [page]` | Every town: founder, stage, place, when the founder was last online | 3 |
 | `info <town>` | Founder, helpers, stage, land, payments and handed-in items | 3 |
 | `allow <player>` | Lets someone claim without the playtime or the 7 days | 3 |
@@ -138,7 +137,7 @@ All under `/femtowns`, with the permission `femtowns.admin`, which is off by def
 | `repair <town>` | Gives access again and puts missing villagers back | 3, villagers in 5 |
 | `setstage <town> <stage>` | Moves a town to a stage, without paying | 4 |
 
-- `/femtowns` opens a **staff menu** for players (milestone 2 for camps, 3 for towns): pick a camp or town from a list, then go there, look at it or change it. The commands do the same, and the console only has those.
+- `/femtowns menu` opens the **staff menu** (camps now, towns in milestone 3): pick a camp or town from a list, then go there, look at it or change it. The commands do the same, and the console only has those.
 - They work from the console too, except the ones that need a place to stand.
 - They work on Bedrock: nothing has to be clicked in chat, and long lists have pages.
 - `removecamp`, `remove`, `transfer` and `setstage` first say what will happen, and only do it when repeated with `confirm`. In the menu that's a yes or no question.
@@ -165,6 +164,8 @@ Towns take money out of the economy and never pay any. No trade may cost less th
 - Residents die to monsters and come back; the mayor can't die.
 - Camps generate in the world like other random structures, from a data pack inside the plugin. They stay tiny, about one every 2,000 blocks, and stay until they're claimed.
 - At most 40 towns on the server.
+- Buildings come from the game: outpost tents and log piles for camps, small village buildings for the later stages, in the style of the biome. They're loaded from the game, never copied into this repo. Loot chests and jigsaw blocks in them get cleaned up.
+- Camps may show on the web map. The land has to be explored first, so finding a missed one there is fair game. That's why the map shouldn't be pre-generated before FemTowns is on it.
 - It's a "camp" until someone pays, then it's their "town". The commands are `/camps` and `/town`, and the first stage is Founding Camp.
 - To claim: 5 hours of playtime, and 7 days since giving up a town. One rename a week, with a filter for bad words.
 - Bedrock works from the start.
@@ -173,10 +174,8 @@ Towns take money out of the economy and never pay any. No trade may cost less th
 
 | Question | Needed before | Suggestion |
 | --- | --- | --- |
-| Does the web map give camps away? | Milestone 2 | Test it, and hide camps if it does |
 | How do workers stay fair, when the shop buys logs and cobblestone? | Milestone 6 | They need food to work, and amounts stay low |
 | How does the SMP's villager reroll skip town villagers? | Milestone 5 | A tag it can check |
-| Who makes the buildings (about 12 small ones)? | Milestone 7 | Boxes until then |
 | What's the Market Town perk? | Milestone 7 | None yet |
 
 ## Later, not now

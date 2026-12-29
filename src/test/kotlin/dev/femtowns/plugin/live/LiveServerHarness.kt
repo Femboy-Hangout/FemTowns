@@ -29,6 +29,8 @@ class LiveServerHarness(
     /** Null: a server without Lands. */
     private val landsJar: Path?,
     private val otherPlugins: List<Path> = emptyList(),
+    /** A new, normal world with structures, instead of the flat one that's kept between runs. */
+    private val normalWorld: Boolean = false,
 ) : AutoCloseable {
 
     val port: Int = pickFreePort()
@@ -62,6 +64,8 @@ class LiveServerHarness(
                 .forEach { Files.deleteIfExists(it) }
         }
         deleteRecursively(pluginsDir.resolve("FemTowns"))
+        // Permissions given in the last run would hide a mistake, or cause one.
+        deleteRecursively(pluginsDir.resolve("LuckPerms"))
         deleteRecursively(serverDir.resolve("logs"))
         Files.deleteIfExists(serverDir.resolve("ops.json"))
         deleteRecursively(serverDir.resolve("world").resolve("players"))
@@ -71,6 +75,8 @@ class LiveServerHarness(
         // The world persists between runs; drop its saved entities so mobs (flat-world slimes split and
         // multiply) and dropped items never pile up from one run into the next.
         deleteRecursively(serverDir.resolve("world").resolve("dimensions").resolve("minecraft").resolve("overworld").resolve("entities"))
+
+        if (normalWorld) deleteRecursively(serverDir.resolve(NORMAL_WORLD))
 
         Files.copy(
             pluginJar,
@@ -89,14 +95,16 @@ class LiveServerHarness(
             online-mode=false
             white-list=false
             enforce-whitelist=false
-            level-type=minecraft\:flat
-            generate-structures=false
+            level-name=${if (normalWorld) NORMAL_WORLD else "world"}
+            level-seed=${if (normalWorld) "femtowns" else ""}
+            level-type=minecraft\:${if (normalWorld) "normal" else "flat"}
+            generate-structures=$normalWorld
             allow-nether=false
             spawn-monsters=false
             spawn-animals=false
-            spawn-npcs=false
+            spawn-npcs=$normalWorld
             spawn-protection=0
-            view-distance=2
+            view-distance=${if (normalWorld) 4 else 2}
             simulation-distance=2
             server-port=$port
             pause-when-empty-seconds=0
@@ -165,6 +173,14 @@ class LiveServerHarness(
             val file = settings.resolve(name)
             if (Files.isRegularFile(file)) Files.copy(file, target.resolve(name), StandardCopyOption.REPLACE_EXISTING)
         }
+    }
+
+    /** Swaps the plugin's jar for the same one under another name, like an update does. */
+    fun swapPluginJar(newName: String) {
+        val folder = serverDir.resolve("plugins")
+        Files.copy(pluginJar, folder.resolve(newName), StandardCopyOption.REPLACE_EXISTING)
+        // Windows doesn't let go of a jar that's in use. A server on Linux does.
+        runCatching { Files.delete(folder.resolve(pluginJar.fileName)) }
     }
 
     fun sendConsoleCommand(command: String) {
@@ -337,6 +353,7 @@ class LiveServerHarness(
     private fun pickFreePort(): Int = ServerSocket(0).use { it.localPort }
 
     companion object {
+        private const val NORMAL_WORLD = "world-normal"
         private const val USER_AGENT = "plugin-live-test/1.0"
     }
 }

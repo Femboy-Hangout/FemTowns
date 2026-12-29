@@ -4,6 +4,12 @@
 # Bedrock players get real Bedrock forms (Cumulus, through Floodgate). false = chest menus for everyone.
 bedrock-forms: true
 
+camps:
+  # How many blocks away players smell the campfire of a camp. 0 = never.
+  smell-distance: 150
+  # Tell everyone when someone is the first to find a camp. Players can turn it off for themselves with /camps mute.
+  announce-found: true
+
 towns:
   # Once the server has this many towns, no camp can be claimed.
   most-on-server: 40

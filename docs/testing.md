@@ -25,6 +25,10 @@ Each feature gets its own live test class, so it can be run alone while working 
 
 Lands is a paid plugin, so **its jar never goes in the repo or in CI**. The live tests use the one in the team's test server folder next to this repo, or `"-Dlands.jar=<path>"`, and are skipped without it. LuckPerms has to be in the same folder as Lands: it gives the fake players `lands.command.*`.
 
+`CampsIT` makes a new, normal world each time and needs LuckPerms in the test server's `plugins` folder. It's skipped without it, so CI doesn't run it.
+
+`ReloadIT` needs PlugManX there too.
+
 CI runs the unit tests and `GroundworkIT` on Paper 26.4.1 and Folia 26.3, on a server without Lands. The tests with Lands are run by hand before every release.
 
 There's no Folia 26.4 yet, so FemTowns can't be called tested on it.
@@ -63,16 +67,16 @@ Done by a real Bedrock player, on a phone if possible, for every menu in the mil
 
 | # | Check | Lands 9.1.1 | Lands 9.8.1 |
 | --- | --- | --- | --- |
-| 1 | Owns a land already: the town still works | ✅ | |
-| 2 | Land, trust and claim counts don't change | ✅ | |
-| 3 | Trusted in a friend's land, then gets a town | ✅ | |
-| 4 | Has a town, then gets trusted by a friend | ✅ | |
-| 5 | The founder can open chests and break blocks | ✅ | |
-| 6 | A stranger, TNT, lava and pistons can't do damage | ✅ | |
-| 7 | Access is back after a restart | ✅ | |
-| 8 | Upkeep is 0 and expiry leaves the town alone | ✅ new town only | |
-| 9 | The founder can't change the town in Lands | ✅ | |
-| 10 | Deleting it frees every chunk | ✅ | |
+| 1 | Owns a land already: the town still works | ✅ | ✅ |
+| 2 | Land, trust and claim counts don't change | ✅ | ✅ |
+| 3 | Trusted in a friend's land, then gets a town | ✅ | ✅ |
+| 4 | Has a town, then gets trusted by a friend | ✅ | ✅ |
+| 5 | The founder can open chests and break blocks | ✅ | ✅ |
+| 6 | A stranger, TNT, lava and pistons can't do damage | ✅ | ✅ |
+| 7 | Access is back after a restart | ✅ | ✅ |
+| 8 | Upkeep is 0 and expiry leaves the town alone | ✅ new town only | ✅ new town only |
+| 9 | The founder can't change the town in Lands | ✅ | ✅ |
+| 10 | Deleting it frees every chunk | ✅ | ✅ |
 
 Still to try: buckets, projectiles and other explosions, and check 8 with a real economy and an old town.
 
@@ -87,14 +91,23 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 | ✅ | All unit and live checks, on Paper 26.4.1 and Folia 26.3 |
 | ✅ | Answers from a Bedrock client, against the real form library (`FormsTest`) |
 | ✅ | FemTowns reaches Floodgate 2.2.5 and Geyser 2.13.0 on both servers |
-| ⬜ | `/femtowns menu` tried by a real Java player |
-| ⬜ | `/femtowns menu` tried by a real Bedrock player, with the list in [Every menu on Bedrock](#every-menu-on-bedrock) |
+| ✅ | `/femtowns testmenu` tried by a real Java player |
+| ⬜ | `/femtowns testmenu` tried by a real Bedrock player, with the list in [Every menu on Bedrock](#every-menu-on-bedrock) |
 
 ### 2: Camps
 
 - **Unit:** direction words; the structure files are complete and name each other correctly; the server limit.
 - **Live:** camps generate in new land on Paper and Folia, with their villagers and horses; how many there are in a large area; every one is remembered, also after a restart; one split over several chunks or Folia regions is counted once; nobody can damage a camp, take its horses or claim it with Lands; making new land with and without the data pack takes about the same time; the staff commands for camps, from the game and the console, and not for ordinary players.
-- **By hand:** does it look good on hills, in forests and near water? Does it fit with the SMP's other structure packs? Can you find one, on Java and Bedrock? Does the web map show it?
+- **By hand:** does it look good on hills, in forests and near water? Does it fit with the SMP's other structure packs? Can you find one, on Java and Bedrock? 
+
+| Done | How |
+| --- | --- |
+| ✅ | A camp in a new, normal world, on Paper 26.4.1 and Folia 26.3 (`CampsIT`): its fire, tents, villagers and horses, being found, the smell, protection, a restart, and the staff commands |
+| ✅ | Its land can't be claimed with Lands 9.8.1 (`LandsProofIT`) |
+| ✅ | `/plugman reload` with PlugManX 3.2.1 on Paper, also with a renamed jar (`ReloadIT`) |
+| ⬜ | How many there are in a large area, and if making new land gets slower |
+| ⬜ | By hand, on Java and Bedrock |
+| ⬜ | Next to the SMP's other structure packs |
 
 ### 3: Claiming
 

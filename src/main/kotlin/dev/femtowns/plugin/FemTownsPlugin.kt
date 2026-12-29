@@ -1,11 +1,19 @@
 package dev.femtowns.plugin
 
 import dev.femtowns.plugin.bedrock.BedrockForms
+import dev.femtowns.plugin.camps.CampFolk
+import dev.femtowns.plugin.camps.CampGuard
+import dev.femtowns.plugin.camps.CampRegistry
+import dev.femtowns.plugin.camps.CampStaff
+import dev.femtowns.plugin.camps.CampWatcher
+import dev.femtowns.plugin.camps.CampsCommand
+import dev.femtowns.plugin.lands.CampClaims
 import dev.femtowns.plugin.lands.LandTest
 import dev.femtowns.plugin.lands.LandsTowns
 import dev.femtowns.plugin.menus.ChestMenu
 import dev.femtowns.plugin.menus.Menus
 import dev.femtowns.plugin.storage.Database
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.configuration.InvalidConfigurationException
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.plugin.java.JavaPlugin
@@ -37,6 +45,12 @@ class FemTownsPlugin : JavaPlugin() {
     var database: Database? = null
         private set
 
+    private var camps: CampRegistry? = null
+
+    /** Null when the database doesn't work: then camps aren't noted or protected. */
+    var campStaff: CampStaff? = null
+        private set
+
     override fun onEnable() {
         try {
             reloadFiles()
@@ -44,9 +58,13 @@ class FemTownsPlugin : JavaPlugin() {
             logger.severe("There's a mistake in ${e.file}, so FemTowns uses its default settings and texts until it's fixed: ${e.problem}")
         }
         database = openDatabase()
+        val campsCommand = startCamps()
         landTest = connectLands()
         server.pluginManager.registerEvents(ChestMenu.Clicks, this)
-        registerCommand("femtowns", "FemTowns staff commands", StaffCommand(this))
+        lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) {
+            it.registrar().register(StaffCommand(this).node(), "FemTowns staff commands")
+            if (campsCommand != null) it.registrar().register(campsCommand.node(), "Traveller camps that have been found")
+        }
         // Geyser finishes starting after the plugins do, so ask once the server runs.
         server.globalRegionScheduler.run(this) { _ -> logBedrock() }
     }
@@ -92,6 +110,24 @@ class FemTownsPlugin : JavaPlugin() {
         null
     }
 
+    private fun startCamps(): CampsCommand? {
+        val camps = try {
+            CampRegistry(database ?: return null) { logger.log(Level.SEVERE, "Couldn't save something about a camp.", it) }
+        } catch (e: Exception) {
+            logger.log(Level.SEVERE, "Couldn't read the camps, so they aren't protected.", e)
+            return null
+        }
+        val folk = CampFolk(this, camps)
+        val watcher = CampWatcher(this, camps, folk)
+        if (watcher.structure == null) logger.severe("The camps didn't load, so new land won't have any. Restart the server: reloading the plugin isn't enough.")
+        server.pluginManager.registerEvents(CampGuard(camps, folk), this)
+        server.pluginManager.registerEvents(watcher, this)
+        watcher.start()
+        this.camps = camps
+        campStaff = CampStaff(this, camps, folk, watcher)
+        return CampsCommand(camps, watcher)
+    }
+
     private fun connectLands(): LandTest? {
         if (!server.pluginManager.isPluginEnabled("Lands")) {
             logger.severe("Lands isn't installed or didn't start, so no towns can be claimed.")
@@ -101,6 +137,7 @@ class FemTownsPlugin : JavaPlugin() {
             LandTest(this, LandsTowns(this)).also {
                 it.start()
                 server.pluginManager.registerEvents(it, this)
+                camps?.let { camps -> server.pluginManager.registerEvents(CampClaims(camps), this) }
                 landsState = LandsState.WORKS
                 logger.info("Using Lands ${server.pluginManager.getPlugin("Lands")?.pluginMeta?.version} for protection.")
             }

@@ -22,7 +22,7 @@ The live tests also need a Lands jar, see [Running them](docs/testing.md#running
 - **Bedrock from the start.** Every menu is also a form, every villager can be tapped, nothing needs a chat click. See [Bedrock](docs/plan.md#bedrock-every-milestone).
 - **Folia safety.** Never use `Bukkit.getScheduler()`, `BukkitRunnable` or `entity.teleport(...)`. Use the global, region, entity or async scheduler and `teleportAsync`. Shared state is an immutable snapshot in a `@Volatile` field, or a concurrent collection.
 - **Only `LandsTowns` changes things in Lands**, so a Lands update breaks one file at most.
-- **Never load or generate terrain from the plugin.** It's what makes the SMP lag. Camps come along with land that players generate themselves.
+- **Never load or generate terrain from the plugin.** It's what makes the SMP lag. Camps come along with land that players generate themselves. Only the staff commands `tp` and `findcamp` may, for the bit of land they take you to.
 - **No sentences in code.** Every text goes in `messages.yml` (staff texts under `admin:`), in MiniMessage. Write it like you'd say it to a player.
 - **Scoreboards and tab list belong to TAB.** Offer placeholders, never draw your own.
 - **Never rewrite a server's config.** New settings get a default in the bundled file, and missing ones are reported.

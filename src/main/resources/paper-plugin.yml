@@ -1,6 +1,8 @@
 name: FemTowns
 version: '${project.version}'
 main: dev.femtowns.plugin.FemTownsPlugin
+# Adds the data pack with the camps, which has to be there before the worlds load.
+bootstrapper: dev.femtowns.plugin.camps.CampsBootstrap
 api-version: '26.3'
 folia-supported: true
 authors: [FemTowns]
@@ -24,6 +26,9 @@ dependencies:
       required: false
       join-classpath: true
 permissions:
+  femtowns.camps:
+    description: Allows /camps.
+    default: true
   femtowns.admin:
     description: Allows the /femtowns staff commands.
     default: false

@@ -5,8 +5,14 @@ import org.bukkit.configuration.ConfigurationSection
 /** Everything in config.yml. Never changes: a reload makes a new one. */
 data class Settings(
     val bedrockForms: Boolean = true,
+    val camps: Camps = Camps(),
     val towns: Towns = Towns(),
 ) {
+    data class Camps(
+        val smellDistance: Int = 150,
+        val announceFound: Boolean = true,
+    )
+
     data class Towns(
         val mostOnServer: Int = 40,
         val perPlayer: Int = 1,
@@ -36,9 +42,14 @@ data class Settings(
                 return default
             }
 
+            val camps = Camps()
             val towns = Towns()
             return Settings(
                 bedrockForms = toggle("bedrock-forms", true),
+                camps = Camps(
+                    smellDistance = number("camps.smell-distance", camps.smellDistance, 0..1000),
+                    announceFound = toggle("camps.announce-found", camps.announceFound),
+                ),
                 towns = Towns(
                     mostOnServer = number("towns.most-on-server", towns.mostOnServer, 0..1000),
                     perPlayer = number("towns.per-player", towns.perPlayer, 1..100),

@@ -1,5 +1,6 @@
 package dev.femtowns.plugin
 
+import dev.femtowns.plugin.camps.Direction
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.configuration.file.YamlConfiguration
@@ -28,7 +29,11 @@ class MessagesTest {
         val asked = Regex("""Messages\.(?:text|chat)\(\s*"([^"]+)"""").findAll(code).map { it.groupValues[1] }.toSet()
         assertTrue(asked.size > 10, "The search finds too little: $asked")
         assertEquals(emptySet(), asked - Messages.keys, "Not in messages.yml")
-        assertEquals(emptySet(), Messages.keys - asked - "prefix", "In messages.yml but never used")
+        // Some are picked first and shown later, so any quoted key counts as used.
+        val quoted = Messages.keys.filter { "\"$it\"" in code }.toSet()
+        val directions = Direction.entries.map { it.key }.toSet()
+        assertEquals(emptySet(), directions - Messages.keys, "Not in messages.yml")
+        assertEquals(emptySet(), Messages.keys - asked - quoted - directions - "prefix", "In messages.yml but never used")
     }
 
     @Test

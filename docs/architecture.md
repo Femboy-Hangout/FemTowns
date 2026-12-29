@@ -4,15 +4,22 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.2.1)
+## What exists (0.3.1)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
 | File | What |
 | --- | --- |
 | `FemTownsPlugin.kt` | Startup, shutdown and reloading. Without a working Lands or database nothing can be claimed, and the console says why |
-| `StaffCommand.kt` | `/femtowns`, with the test menu |
+| `StaffCommand.kt` | `/femtowns`, with the test menu. Every subcommand is a Brigadier node, so the game can list it while typing |
 | `Settings.kt`, `Messages.kt`, `MissingKeys.kt` | `config.yml` and `messages.yml`, see [configuration](configuration.md) |
+| `camps/CampsBootstrap.kt` | Adds the data pack with the camps before the worlds load |
+| `camps/Camp.kt`, `camps/CampRegistry.kt` | What a camp is, and the list of them, in memory and in the database |
+| `camps/CampWatcher.kt` | Notes camps in new land, and sees when a player is near one: the smell, finding it, and `CampFolk` |
+| `camps/CampFolk.kt` | Puts the villagers and horses there, each exactly once |
+| `camps/CampGuard.kt` | Nobody can change a camp or touch its villagers and horses |
+| `camps/CampsCommand.kt`, `camps/CampStaff.kt` | `/camps`, and what staff can do |
+| `lands/CampClaims.kt` | Keeps the land around a camp free in Lands |
 | `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
 | `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
 | `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java |
@@ -30,7 +37,6 @@ Packages under `dev.femtowns.plugin`, split by feature like FemItems. The class 
 
 | Package | Milestone | What belongs there |
 | --- | --- | --- |
-| `camps` | 2 | `CampRegistry` (which camps there are), `CampGuard`, and the bootstrapper that loads the data pack |
 | `towns` | 3 | `Town`, `TownService`, `Helpers`, `TownMenu` |
 | `economy` | 3 | `Payments`: take, finish or refund, exactly once |
 | `buildings` | 4 | `Layout`, `BuildingPlacer`, `YardGuard`, `Upgrades` |
@@ -41,6 +47,19 @@ Packages under `dev.femtowns.plugin`, split by feature like FemItems. The class 
 Rules like "how much did this worker make?" (`WorkerStorage`) and "what happens to this payment after a crash?" (`Payments`) take plain values and give an answer, so unit tests can check them without a server.
 
 Files in `src/main/resources/`: `paper-plugin.yml`, `config.yml`, `messages.yml`, and later `trades.yml`, `workers.yml`, `layouts/<style>.yml`, and `femtowns_datapack/` with the camps and buildings.
+
+## Camps
+
+- The camp in `femtowns_datapack/` is a normal jigsaw structure. `tools/make_camp.py` makes its ground plan. The tents only fit in one place each, because the anchors sit right in the corners.
+- `centre.nbt` is saved in 26.3's format. 26.4 reads that, but not the other way round.
+- `AsyncStructureGenerateEvent` runs on the threads that make land, and its box is the chunk's, not the camp's. So `CampWatcher` only remembers the chunk, and asks for the real box when it loads.
+- `/place structure` doesn't tell the world there's a structure. `spawncamp` looks for the campfire instead.
+- The villagers aren't in the structure file. `CampFolk` only acts when all chunks of the camp and their entities are loaded, or it would make doubles.
+- The game doesn't send a damage event for villagers that can't be hurt. `PrePlayerAttackEntityEvent` catches the hit that a tap on Bedrock can turn into.
+
+## Reloading
+
+Staff update with PlugManX, so a new copy has to be able to take over while players are online (`ReloadIT`). Close what's open in `onDisable`, start things for the players who are already there in `onEnable`, and don't do anything in a menu's answer once the plugin is off. The data pack is only read when the server starts.
 
 ## Lands
 
@@ -72,7 +91,6 @@ A menu is described once as a `Screen` and opened with `Menus.open`, so a featur
 | VaultUnlocked and an economy | Yes, to claim towns (milestone 3) | Payments |
 | Floodgate | **Yes, FemTowns doesn't load without it** | Bedrock forms (Cumulus) |
 | Geyser-Spigot | No | A second way to send forms, if it's on the same server. Never make it required: on the SMP it only runs on the proxy |
-| WorldGuard | No | Keeping camps out of regions (milestone 2) |
 | PlaceholderAPI | No | Placeholders (milestone 7) |
 
 H2 is bundled in the jar, as in FemQuests.

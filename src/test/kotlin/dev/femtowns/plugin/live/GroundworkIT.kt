@@ -79,12 +79,13 @@ class GroundworkIT {
     }
 
     private fun checkStatus() {
-        val status = console("femtowns", "/femtowns reload")
+        val status = console("femtowns", "/femtowns menu, camps")
         assertTrue("Lands: not installed" in status, status)
         assertTrue("Bedrock: forms are on (Floodgate" in status, status)
         assertTrue("Database: works" in status, status)
+        assertTrue("Camps: 0 known" in status, status)
         console("femtowns landtest status", "That needs Lands")
-        console("femtowns menu", "Only players can open a menu")
+        console("femtowns testmenu", "Only players can open a menu")
     }
 
     private fun checkReload() {
@@ -107,9 +108,10 @@ class GroundworkIT {
     }
 
     private fun checkOnlyStaff(visitor: FakePlayerClient) {
+        assertEquals(null, visitor.commandWords("femtowns"), "Players shouldn't see staff commands while typing")
         val chat = visitor.chatCount()
         val screens = visitor.openedScreenCount()
-        for (command in listOf("femtowns", "femtowns reload", "femtowns menu")) visitor.sendCommand(command)
+        for (command in listOf("femtowns", "femtowns reload", "femtowns testmenu")) visitor.sendCommand(command)
         visitor.awaitChatContaining("nknown", chat)
         Thread.sleep(1500)
         assertEquals(emptyList(), visitor.chatSince(chat).filter { "FemTowns" in it || "Lands" in it })
@@ -118,7 +120,7 @@ class GroundworkIT {
 
     private fun openMenu(staff: FakePlayerClient): OpenedScreen {
         val since = staff.openedScreenCount()
-        server.sendConsoleCommand("execute as Staff run femtowns menu")
+        server.sendConsoleCommand("execute as Staff run femtowns testmenu")
         return staff.awaitScreenTitleContaining("Test menu", since)
     }
 

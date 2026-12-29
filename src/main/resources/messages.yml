@@ -12,6 +12,41 @@ menu:
   done: "Done"
   cancel: "Cancel"
 
+# Used in the texts below, where it says <direction>.
+direction:
+  north: "north"
+  north-east: "north-east"
+  east: "east"
+  south-east: "south-east"
+  south: "south"
+  south-west: "south-west"
+  west: "west"
+  north-west: "north-west"
+
+# Traveller camps, before someone pays for one.
+camps:
+  # Above the hotbar, when a camp isn't far. <direction>
+  smell: "<color:#a1a1aa>You smell a campfire to the <direction>.</color>"
+  # The first time anyone finds a camp. The second one goes to everyone else. <player>, <direction> (seen from spawn)
+  you-found: "<color:#7ee8a2>You're the first to find this traveller camp!</color>"
+  found: "<color:#c084fc><player> found a traveller camp in the <direction>!</color> <color:#a1a1aa>/camps shows them all.</color>"
+  # Over the camp leader's head. A changed name is used for new camps.
+  leader-name: "<color:#c084fc>Camp Leader</color>"
+  # What they say when someone clicks them.
+  leader-says: "<color:#c084fc>Camp Leader:</color> We're only passing through, but it's nice here. Maybe we'll settle down one day."
+  traveller-says: "<color:#c084fc>Traveller:</color> Come and warm up by the fire. Our leader does the talking."
+  protected: "<color:#ff6b81>This belongs to the travellers.</color>"
+  no-claim: "<color:#ff6b81>There's a traveller camp here, so this land can't be claimed.</color>"
+  # /camps. <count>
+  list-header: "<color:#c084fc>Traveller camps that have been found: <count></color>"
+  list-empty: "<color:#a1a1aa>Nobody has found a traveller camp yet. They're out in new land, so look for smoke.</color>"
+  # <direction> (seen from the player), <blocks>
+  list-line: "<color:#a1a1aa>- To the <direction>, about <blocks> blocks</color>"
+  list-close: "<color:#a1a1aa>- Close by</color>"
+  wrong-world: "<color:#ff6b81>Traveller camps are only in the overworld.</color>"
+  muted: "<color:#a1a1aa>You won't hear about newly found camps anymore. /camps mute turns it back on.</color>"
+  unmuted: "<color:#7ee8a2>You'll hear about newly found camps again.</color>"
+
 # Only staff see these.
 admin:
   # /femtowns. <version>
@@ -32,7 +67,11 @@ admin:
   bedrock-broken: "<color:#ff6b81>forms don't work, Bedrock players get chest menus: <problem></color>"
   database-works: "<color:#7ee8a2>works</color>"
   database-broken: "<color:#ff6b81>doesn't work, so nothing can be claimed. See the console</color>"
-  commands: "<color:#a1a1aa>/femtowns reload, menu, landtest</color>"
+  # <camps>: one of the texts below.
+  status-camps: "<color:#a1a1aa>Camps:</color> <camps>"
+  # <known>, <found>
+  camps-work: "<color:#7ee8a2><known> known, <found> found by players</color>"
+  commands: "<color:#a1a1aa>/femtowns menu, camps, info, tp, findcamp, spawncamp, removecamp, reload, testmenu, landtest</color>"
 
   reloaded: "<color:#7ee8a2>Settings and texts reloaded.</color>"
   # <file>, <problem>
@@ -40,7 +79,55 @@ admin:
   players-only: "<color:#ff6b81>Only players can open a menu.</color>"
   not-without-lands: "<color:#ff6b81>That needs Lands, and it isn't working. See /femtowns.</color>"
 
-  # /femtowns menu: a menu that does nothing, to check that every kind opens on Java and Bedrock.
+  # /femtowns menu, camps, info, tp, findcamp, spawncamp and removecamp. <number>, <x>, <z>, <world>, <found>
+  camps:
+    is-found: "<color:#7ee8a2>found</color>"
+    not-found: "<color:#a1a1aa>not found yet</color>"
+    none: "<color:#a1a1aa>There are no camps yet. They only appear in new land.</color>"
+    # <page>, <pages>, <count>
+    header: "<color:#c084fc>Camps: <count></color> <color:#a1a1aa>(page <page> of <pages>)</color>"
+    line: "<color:#a1a1aa>#<number> at <x>, <z> in <world>,</color> <found>"
+    # <camp>: the line above.
+    here: "<camp>"
+    not-in-one: "<color:#a1a1aa>You're not in a camp.</color>"
+    unknown: "<color:#ff6b81>There's no camp with number <number>.</color>"
+    cant-go: "<color:#ff6b81>Couldn't load the land around camp <number>.</color>"
+    no-fire: "<color:#ff6b81>Camp <number> is on the list, but there's no campfire there.</color>"
+    no-data-pack: "<color:#ff6b81>The camps didn't load. Restart the server, reloading the plugin isn't enough.</color>"
+    not-without-database: "<color:#ff6b81>That needs the database, and it isn't working. See /femtowns.</color>"
+    # <blocks>
+    too-close: "<color:#ff6b81>There's another camp within <blocks> blocks.</color>"
+    # <blocks>
+    steep: "<color:#ff6b81>This ground isn't flat, it differs about <blocks> blocks. The camp would cut into it.</color> <color:#a1a1aa>Try a flatter spot, or type /femtowns spawncamp anyway</color>"
+    searching: "<color:#a1a1aa>Looking for a camp nobody has seen yet...</color>"
+    found-new: "<color:#7ee8a2>This is camp <number>, and it was only just made.</color>"
+    none-left: "<color:#a1a1aa>There's no new camp within reach of here. Try from somewhere else.</color>"
+    # <x>, <z>
+    not-made: "<color:#ff6b81>There should be a camp near <x>, <z>, but it isn't there.</color>"
+    cant-spawn: "<color:#ff6b81>The camp couldn't be put here. The console may say why.</color>"
+    spawned: "<color:#7ee8a2>Camp <number> is here now.</color>"
+    remove-ask: "<color:#ff6b81>This takes camp <number> off the list, removes its villagers and horses, and ends its protection. The tents stay. It can't be undone.</color> Type /femtowns removecamp <number> confirm"
+    removed: "<color:#7ee8a2>Camp <number> is removed.</color>"
+    menu-title: "Camps"
+    # <count>
+    menu-text: "<color:#a1a1aa>Known camps: <count>. The nearest are first.</color>"
+    menu-camp: "Camp <number>"
+    menu-camp-hint: "<x>, <z> - <found>"
+    previous: "Previous page"
+    next: "Next page"
+    back: "Back"
+    find-button: "Find a new one"
+    find-hint: "Takes you to a camp nobody has seen yet"
+    spawn-button: "Put a camp here"
+    spawn-hint: "On flat ground, or it looks odd"
+    go-button: "Go there"
+    remove-button: "Remove"
+    remove-title: "Remove camp <number>?"
+    remove-text: "<color:#a1a1aa>Its villagers and horses go and it isn't protected anymore. The tents stay. It can't be undone.</color>"
+    remove-yes: "Remove it"
+    remove-no: "Keep it"
+
+  # /femtowns testmenu: a menu that does nothing, to check that every kind opens on Java and Bedrock.
   test:
     title: "Test menu"
     text: "<color:#a1a1aa>Nothing here costs anything. Try every button.</color>"

@@ -1,5 +1,7 @@
 package dev.femtowns.plugin.live
 
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.cloudburstmc.math.vector.Vector3i
 import org.geysermc.mcprotocollib.network.Session
@@ -39,6 +41,8 @@ import org.geysermc.mcprotocollib.protocol.data.game.setting.ChatVisibility
 import org.geysermc.mcprotocollib.protocol.data.game.setting.ParticleStatus
 import org.geysermc.mcprotocollib.protocol.data.game.setting.SkinPart
 import org.geysermc.mcprotocollib.protocol.packet.common.serverbound.ServerboundClientInformationPacket
+import org.geysermc.mcprotocollib.protocol.data.game.command.CommandType
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundCommandsPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSoundEntityPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundStopSoundPacket
@@ -201,6 +205,25 @@ class FakePlayerClient(
     /** Effects removed from this player (kept apart so effect counts only ever count additions). */
     private val removedEffects = BoundedEventBuffer<String>(MAX_CAPTURED_EVENTS)
 
+    private val commandTree = AtomicReference<ClientboundCommandsPacket?>()
+
+    /** The words the game offers after [path], e.g. what can follow `/femtowns`. Null when this player isn't told about that command. */
+    fun commandWords(vararg path: String): Set<String>? {
+        val tree = commandTree.get() ?: return null
+        fun words(node: Int) = tree.nodes[node].childIndices.filter { tree.nodes[it].type == CommandType.LITERAL }.associateBy { tree.nodes[it].name }
+        val end = path.fold(tree.nodes.indexOfFirst { it.type == CommandType.ROOT }) { node, word -> words(node)[word] ?: return null }
+        return words(end).keys.filterNotNull().toSet()
+    }
+
+    /** A vanilla message arrives as a translation key. Its values (numbers, coordinates) are added behind it. */
+    private fun readable(text: Component): String {
+        val values = generateSequence(listOf(text)) { level -> level.flatMap { it.children() + ((it as? TranslatableComponent)?.arguments()?.map { value -> value.asComponent() } ?: emptyList()) }.ifEmpty { null } }
+            .flatten().filterIsInstance<TranslatableComponent>().flatMap { it.arguments() }
+            .map { PlainTextComponentSerializer.plainText().serialize(it.asComponent()) }.toList()
+        val plain = PlainTextComponentSerializer.plainText().serialize(text)
+        return if (values.isEmpty()) plain else "$plain ${values.joinToString(" ")}"
+    }
+
     private var session: ClientNetworkSession? = null
 
     fun connectAndAwaitSpawn(timeout: Duration = Duration.ofSeconds(30)) {
@@ -258,6 +281,8 @@ class FakePlayerClient(
 
                     // Sent once per server-wide recipe/resource resync (PlayerList.reloadResources),
                     // which also re-reads and re-sends every player's advancements. Expensive.
+                    is ClientboundCommandsPacket -> commandTree.set(packet)
+
                     is ClientboundUpdateRecipesPacket -> recipeResyncs.incrementAndGet()
 
                     is ClientboundUpdateAttributesPacket -> if (packet.entityId == ownEntityId.get()) {
@@ -300,7 +325,7 @@ class FakePlayerClient(
                     }
 
                     is ClientboundSystemChatPacket -> {
-                        val plain = PlainTextComponentSerializer.plainText().serialize(packet.content)
+                        val plain = readable(packet.content)
                         chatMessages.add(plain)
                     }
 

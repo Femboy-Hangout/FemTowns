@@ -1,39 +1,111 @@
 package dev.femtowns.plugin
 
+import com.mojang.brigadier.Command
+import com.mojang.brigadier.arguments.IntegerArgumentType
+import com.mojang.brigadier.arguments.StringArgumentType
+import com.mojang.brigadier.builder.ArgumentBuilder
+import com.mojang.brigadier.builder.LiteralArgumentBuilder
+import com.mojang.brigadier.context.CommandContext
+import com.mojang.brigadier.tree.LiteralCommandNode
 import dev.femtowns.plugin.bedrock.BedrockForms
+import dev.femtowns.plugin.camps.CampStaff
 import dev.femtowns.plugin.menus.Button
 import dev.femtowns.plugin.menus.Choices
 import dev.femtowns.plugin.menus.Confirm
 import dev.femtowns.plugin.menus.TextInput
-import io.papermc.paper.command.brigadier.BasicCommand
 import io.papermc.paper.command.brigadier.CommandSourceStack
+import io.papermc.paper.command.brigadier.Commands
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.command.ConsoleCommandSender
 import org.bukkit.entity.Player
 
-/** `/femtowns`, only for staff. */
-class StaffCommand(private val plugin: FemTownsPlugin) : BasicCommand {
-    // The permission is off for ops, and the console counts as one; the console may always use it.
-    override fun canUse(sender: CommandSender) = sender is ConsoleCommandSender || sender.hasPermission("femtowns.admin")
+/**
+ * `/femtowns`, only for staff. Every subcommand is its own node, so the game knows them: it lists them while typing
+ * and only marks words red that don't exist. Bedrock gets the same list through Geyser.
+ */
+class StaffCommand(private val plugin: FemTownsPlugin) {
+    fun node(): LiteralCommandNode<CommandSourceStack> = Commands.literal("femtowns")
+        // The permission is off for ops, and the console counts as one; the console may always use it.
+        .requires { it.sender is ConsoleCommandSender || it.sender.hasPermission("femtowns.admin") }
+        .runs { status(it.source.sender) }
+        .then(Commands.literal("reload").runs { context ->
+            val sender = context.source.sender
+            plugin.server.asyncScheduler.runNow(plugin) { _ -> reload(sender) }
+        })
+        .then(Commands.literal("testmenu").runs { context ->
+            // The executor, so `/execute as <player> run femtowns testmenu` opens it for them.
+            val player = context.source.executor as? Player
+            if (player == null) context.source.sender.sendMessage(Messages.chat("admin.players-only"))
+            else plugin.menus.open(player, testMenu(player))
+        })
+        .then(landTest())
+        .then(Commands.literal("menu").runs { context ->
+            player(context)?.let { player -> camps(context)?.menu(player) }
+        })
+        .then(Commands.literal("camps")
+            .runs { camps(it)?.list(it.source.sender, 1) }
+            .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                .runs { camps(it)?.list(it.source.sender, IntegerArgumentType.getInteger(it, "page")) }))
+        .then(Commands.literal("info").runs { context -> player(context)?.let { camps(context)?.info(it) } })
+        .then(Commands.literal("tp").then(number().runs { context ->
+            player(context)?.let { camps(context)?.goTo(it, IntegerArgumentType.getInteger(context, "number")) }
+        }))
+        .then(Commands.literal("findcamp").runs { context -> player(context)?.let { camps(context)?.findNew(it) } })
+        .then(Commands.literal("spawncamp")
+            .runs { context -> player(context)?.let { camps(context)?.spawn(it) } }
+            .then(Commands.literal("anyway").runs { context -> player(context)?.let { camps(context)?.spawn(it, anyway = true) } }))
+        .then(Commands.literal("removecamp").then(number()
+            .runs { remove(it, confirmed = false) }
+            .then(Commands.literal("confirm").runs { remove(it, confirmed = true) })))
+        .build()
 
-    override fun suggest(source: CommandSourceStack, args: Array<String>): Collection<String> =
-        if (args.size > 1) emptyList() else COMMANDS.filter { it.startsWith(args.firstOrNull().orEmpty(), ignoreCase = true) }
-
-    override fun execute(source: CommandSourceStack, args: Array<String>) {
-        val sender = source.sender
-        when (args.firstOrNull()?.lowercase()) {
-            "reload" -> plugin.server.asyncScheduler.runNow(plugin) { _ -> reload(sender) }
-            "menu" -> {
-                // The executor, so `/execute as <player> run femtowns menu` opens it for them.
-                val player = source.executor as? Player ?: return sender.sendMessage(Messages.chat("admin.players-only"))
-                plugin.menus.open(player, testMenu(player))
-            }
-            "landtest" -> plugin.landTest?.command(sender, args.drop(1)) ?: sender.sendMessage(Messages.chat("admin.not-without-lands"))
-            else -> status(sender)
-        }
+    /** A camp's number, with the known ones as suggestions. */
+    private fun number() = Commands.argument("number", IntegerArgumentType.integer(1)).suggests { _, builder ->
+        plugin.campStaff?.numbers().orEmpty().filter { it.toString().startsWith(builder.remaining) }.take(50).forEach(builder::suggest)
+        builder.buildFuture()
     }
+
+    private fun remove(context: CommandContext<CommandSourceStack>, confirmed: Boolean) {
+        camps(context)?.remove(context.source.sender, IntegerArgumentType.getInteger(context, "number"), confirmed)
+    }
+
+    private fun player(context: CommandContext<CommandSourceStack>): Player? = context.source.executor as? Player
+        ?: null.also { context.source.sender.sendMessage(Messages.chat("admin.players-only")) }
+
+    private fun camps(context: CommandContext<CommandSourceStack>): CampStaff? = plugin.campStaff
+        ?: null.also { context.source.sender.sendMessage(Messages.chat("admin.camps.not-without-database")) }
+
+    private fun landTest(): LiteralArgumentBuilder<CommandSourceStack> {
+        val landTest = Commands.literal("landtest").runs { landTest(it) }
+        for (action in listOf("create", "status", "delete")) {
+            landTest.then(Commands.literal(action).runs { landTest(it, action) }
+                .then(Commands.argument("player", StringArgumentType.word())
+                    .suggests { _, builder ->
+                        plugin.server.onlinePlayers.map { it.name }
+                            .filter { it.startsWith(builder.remaining, ignoreCase = true) }
+                            .forEach(builder::suggest)
+                        builder.buildFuture()
+                    }
+                    .runs { landTest(it, action, StringArgumentType.getString(it, "player")) }))
+        }
+        val at = listOf("x", "y", "z")
+        return landTest.then(Commands.literal("block")
+            .then(Commands.argument("x", IntegerArgumentType.integer())
+                .then(Commands.argument("y", IntegerArgumentType.integer())
+                    .then(Commands.argument("z", IntegerArgumentType.integer()).runs { context ->
+                        landTest(context, "block", *at.map { IntegerArgumentType.getInteger(context, it).toString() }.toTypedArray())
+                    }))))
+    }
+
+    private fun landTest(context: CommandContext<CommandSourceStack>, vararg args: String) {
+        val sender = context.source.sender
+        plugin.landTest?.command(sender, args.toList()) ?: sender.sendMessage(Messages.chat("admin.not-without-lands"))
+    }
+
+    private fun <T : ArgumentBuilder<CommandSourceStack, T>> T.runs(action: (CommandContext<CommandSourceStack>) -> Unit): T =
+        executes { action(it); Command.SINGLE_SUCCESS }
 
     private fun reload(sender: CommandSender) = try {
         plugin.reloadFiles()
@@ -61,6 +133,12 @@ class StaffCommand(private val plugin: FemTownsPlugin) : BasicCommand {
         sender.sendMessage(Messages.text("admin.status-lands", "lands" to lands))
         sender.sendMessage(Messages.text("admin.status-bedrock", "bedrock" to bedrock))
         sender.sendMessage(Messages.text("admin.status-database", "database" to database))
+        val camps = plugin.campStaff
+        sender.sendMessage(Messages.text("admin.status-camps", "camps" to when {
+            camps == null -> Messages.text("admin.database-broken")
+            !camps.works -> Messages.text("admin.camps.no-data-pack")
+            else -> camps.counts().let { (known, found) -> Messages.text("admin.camps-work", "known" to known, "found" to found) }
+        }))
         sender.sendMessage(Messages.text("admin.commands"))
     }
 
@@ -90,8 +168,4 @@ class StaffCommand(private val plugin: FemTownsPlugin) : BasicCommand {
             },
         ),
     )
-
-    private companion object {
-        val COMMANDS = listOf("reload", "menu", "landtest")
-    }
 }

@@ -2,7 +2,7 @@
 
 FemTowns is a Paper and Folia plugin (Kotlin, Java 25) where small camps of travellers show up in the wild. Find one, pay to become its founder, and grow it into a town.
 
-**Work in progress, for test servers only.** There are no camps or towns yet. What works so far is the groundwork: protecting a town through Lands without using up a player's own land slots, settings, texts, a database, and menus that open as forms on Bedrock.
+**Work in progress, for test servers only.** You can find [camps](docs/camps.md) in new land now, but not claim them yet, so there are no towns. Camps stay in the world for good, so try it on a world you don't mind losing.
 
 What it will cover:
 
@@ -19,6 +19,7 @@ What it will cover:
 - [Commands](#commands) and [permissions](#permissions)
 - [Files](#files)
 - [Troubleshooting](#troubleshooting)
+- [Camps](docs/camps.md): where they are, what's protected, changing how often they appear
 - [Plan](docs/plan.md): every feature, the milestones, what's decided and what isn't
 - [Settings, texts and the database](docs/configuration.md)
 - For developers:
@@ -42,26 +43,47 @@ You need:
 1. Build the jar with `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`). There are no downloads yet.
 2. Put `target/femtowns-<version>.jar` in the server's `plugins` folder. Not the one that starts with `original-`.
 3. Updating? Delete the old jar first, so there's only one.
-4. Restart the server and run `/femtowns`. It tells you whether Lands, Bedrock forms and the database work.
+4. Restart the server and run `/femtowns`. It tells you whether Lands, Bedrock forms, the database and the camps work.
+
+### Updating with PlugManX
+
+On Paper you can update without a restart: put the new jar in `plugins`, delete the old one, and run `/plugman reload FemTowns`. Open menus close, everything else goes on.
+
+You do need a real restart:
+
+- the first time you install FemTowns, or when you come from a version before 0.3.0. The game only reads the camps while it starts
+- when an update changes the camps themselves. The old ones keep generating until then
+
+We haven't tried it on Folia.
 
 ## Commands
 
-All of these are for staff.
+For everyone:
 
 | Command | What it does |
 | --- | --- |
-| `/femtowns` | Shows the version, and whether Lands, Bedrock forms and the database work |
+| `/camps` | The camps that have been found, with a rough direction |
+| `/camps mute` | Turns the messages about newly found camps off or on, for you |
+
+For staff:
+
+| Command | What it does |
+| --- | --- |
+| `/femtowns` | Shows the version, and whether Lands, Bedrock forms, the database and the camps work |
+| `/femtowns menu` | Opens the staff menu with the camps |
+| `/femtowns camps`, `info`, `tp`, `findcamp`, `spawncamp`, `removecamp` | Look at, visit, find, place and remove camps. See [Camps](docs/camps.md#for-staff) |
 | `/femtowns reload` | Reads the settings and texts again |
-| `/femtowns menu` | Opens a test menu, to check that menus work on Java and Bedrock. It doesn't do or cost anything |
+| `/femtowns testmenu` | Opens a test menu, to check that menus work on Java and Bedrock. It doesn't do or cost anything |
 | `/femtowns landtest create\|status\|delete [player]` | Protects 5 x 5 chunks around a player as a test town, shows it, or removes it again. **Only for test servers.** Goes away once towns can be claimed |
 
-Everything except `menu` also works from the console. The commands that are still coming are in the [plan](docs/plan.md#staff-commands).
+`reload`, `camps`, `removecamp` and `landtest` also work from the console. The rest needs a player. The commands that are still coming are in the [plan](docs/plan.md#staff-commands).
 
 ## Permissions
 
 | Permission | Default | For |
 | --- | --- | --- |
-| `femtowns.admin` | Nobody, not even ops | All `/femtowns` commands |
+| `femtowns.camps` | Everyone | `/camps` |
+| `femtowns.admin` | Nobody, not even ops | All `/femtowns` commands, and building in a camp in creative |
 
 With LuckPerms: `lp user <name> permission set femtowns.admin true`.
 
@@ -73,7 +95,7 @@ Everything is in `plugins/FemTowns/`. What's in them is explained in [Settings, 
 | --- | --- |
 | `config.yml` | Settings |
 | `messages.yml` | Every text |
-| `database.mv.db` | Saved data. Nothing in it yet |
+| `database.mv.db` | Saved data: the camps, and what staff changed |
 | `landtest.yml` | Test towns made with `landtest`. Only there if you used it |
 
 ## Troubleshooting
@@ -84,4 +106,6 @@ Everything is in `plugins/FemTowns/`. What's in them is explained in [Settings, 
 | Bedrock players get a chest menu instead of a form | Run `/femtowns` and look at the Bedrock line. Behind a proxy, Floodgate has to be on both, with the same `key.pem` |
 | "Lands isn't installed or didn't start" | Without Lands no town can be claimed. Check the console for a Lands error |
 | `/femtowns` is an unknown command, also for ops | Give yourself `femtowns.admin` |
+| Every command is red while typing, and the console says `Invalid argument type` | A plugin on the server is too old for this Minecraft version, so the game never gets the command list. LuckPerms before 5.5.98 does this to ops on 26.4 |
+| There are no camps | They only appear in new land, made after FemTowns was installed. `/femtowns` says if the data pack didn't load |
 | `/femtowns reload` says there's a mistake in a file | Nothing was changed. The console says which line. It's often a missing quote or a wrong number of spaces |

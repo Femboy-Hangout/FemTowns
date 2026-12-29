@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
@@ -69,6 +70,8 @@ class LandsProofIT {
                         listOf(founder, friend, stranger).forEach { it.connectAndAwaitSpawn() }
                         run("lp group default permission set lands.command.* true", 3000)
                         scenario(founder, friend, stranger)
+                        check("the game knows the staff commands") { staffCommands() }
+                        check("land around a camp can't be claimed") { campLand() }
                     }
                 }
             }
@@ -76,6 +79,53 @@ class LandsProofIT {
         }
         println("\n==== RESULTS (${lands.fileName}, ${server.platform} ${server.mcVersion}) ====\n" + results.joinToString("\n"))
         if (results.any { it.startsWith("FAIL") }) fail(results.filter { it.startsWith("FAIL") }.joinToString("\n"))
+    }
+
+    /** The permission is given while they're online, like staff do it. Without the full list, the game marks commands red. */
+    private fun staffCommands() = FakePlayerClient("Staff", port = server.port).use { staff ->
+        staff.connectAndAwaitSpawn()
+        Thread.sleep(1000)
+        assertEquals(null, staff.commandWords("femtowns"))
+        run("lp user Staff permission set femtowns.admin true", 3000)
+        assertEquals(setOf("reload", "testmenu", "landtest", "menu", "camps", "info", "tp", "findcamp", "spawncamp", "removecamp"), staff.commandWords("femtowns"))
+        assertEquals(setOf("create", "status", "delete", "block"), staff.commandWords("femtowns", "landtest"))
+        val chat = staff.chatCount()
+        staff.sendCommand("femtowns")
+        staff.awaitChatContaining("Database: works", chat)
+        val screens = staff.openedScreenCount()
+        staff.sendCommand("femtowns testmenu")
+        staff.awaitScreenTitleContaining("Test menu", screens)
+        Unit
+    }
+
+    /** By a player who owns nothing yet, or Lands refuses it because it isn't next to their own land. */
+    private fun campLand() = FakePlayerClient("Staff", port = server.port).use { staff ->
+        FakePlayerClient("Settler", port = server.port).use { settler ->
+            staff.connectAndAwaitSpawn(); settler.connectAndAwaitSpawn()
+            run("lp user Staff permission set femtowns.admin true", 2000)
+            put("Staff", 3000, 3000)
+            Thread.sleep(3000)
+            var chat = staff.chatCount()
+            staff.sendCommand("femtowns spawncamp")
+            staff.awaitChatContaining("is here now", chat)
+            chat = staff.chatCount()
+            staff.sendCommand("femtowns camps")
+            staff.awaitChatContaining("#1 at", chat)
+            val (x, z) = Regex("#1 at (-?[0-9]+), (-?[0-9]+)").find(staff.chatSince(chat).joinToString())!!.destructured
+            // Creating a land claims 3 x 3 chunks. One chunk from the camp, so all of them are in the 5 x 5 it needs.
+            put("Settler", x.toInt() + 16, z.toInt())
+            chat = settler.chatCount()
+            settler.sendCommand("lands create SettlerBase")
+            settler.awaitChatContaining("this land can't be claimed", chat)
+            Thread.sleep(3000)
+            require("claimed=0" in counts("Settler")) { counts("Settler") }
+            assertEquals(1, settler.chatSince(chat).count { "this land can't be claimed" in it }, "${settler.chatSince(chat)}")
+            // Further away it still works.
+            put("Settler", 3150, 3000)
+            settler.sendCommand("lands create SettlerHome")
+            Thread.sleep(4000)
+            require("owned=1" in counts("Settler")) { "${counts("Settler")} ${settler.chatSince(chat)}" }
+        }
     }
 
     private fun scenario(founder: FakePlayerClient, friend: FakePlayerClient, stranger: FakePlayerClient) {
@@ -149,8 +199,12 @@ class LandsProofIT {
             require(!hurt) { "the villager was hurt" }
         }
         check("6c TNT does no damage") {
+            fun blocks() = listOf(6, 10).map { z -> console("femtowns landtest block 10 $FLOOR $z", "block 10 $FLOOR $z is ").substringAfter(" is ").trim() }
+            val before = blocks()
+            require(before == listOf("minecraft:stone", "minecraft:dirt")) { "wrong before the TNT: $before" }
             run("execute in minecraft:overworld run summon minecraft:tnt 10.5 $FLOOR 7.5 {fuse:20}", 3500)
-            require(block(10, FLOOR, 6, "minecraft:stone") && block(10, FLOOR, 10, "minecraft:dirt")) { "TNT broke blocks" }
+            val after = blocks()
+            require(before == after) { "TNT broke blocks: $before is now $after" }
         }
         // The town reaches x = 47, so 48 is the first chunk outside.
         check("6d lava doesn't flow in from outside") {
