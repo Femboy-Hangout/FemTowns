@@ -27,8 +27,8 @@ internal object Forms {
         is Choices -> SimpleForm.builder()
             .title(plain(screen.title))
             .content(coloured(screen.text))
-            .apply { screen.buttons.forEach { button -> button(listOfNotNull(button.label, button.hint).joinToString("\n", transform = ::plain)) } }
-            .validResultHandler { response -> answer(screen.buttons[response.clickedButtonId()].action) }
+            .apply { screen.all.forEach { button -> button(plain(button.label) + button.hint?.let { "\n§8${plain(it)}" }.orEmpty()) } }
+            .validResultHandler { response -> answer(screen.all[response.clickedButtonId()].action) }
             .build()
 
         is Confirm -> ModalForm.builder()
@@ -50,7 +50,7 @@ internal object Forms {
             .build()
     }
 
-    /** Titles and buttons have no colours: Bedrock's buttons are light, and our colours can't be read on them. */
+    /** Titles and buttons don't have our colours: Bedrock's buttons are light, so they can't be read on them. Only the hint is dark gray. */
     private fun plain(text: Component): String = PlainTextComponentSerializer.plainText().serialize(text)
 
     /** Bedrock only knows the 16 old colours. This picks the closest one. */

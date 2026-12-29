@@ -128,7 +128,7 @@ class GroundworkIT {
         val menu = openMenu(staff)
         val since = staff.openedScreenCount()
         // A double click has to open it once.
-        repeat(2) { staff.clickContainerSlot(menu, 20) }
+        repeat(2) { staff.clickContainerSlot(menu, 12) }
         val question = staff.awaitScreenTitleContaining("Are you sure?", since)
         Thread.sleep(1000)
         assertEquals(1, staff.openedScreensSince(since).size)
@@ -138,7 +138,7 @@ class GroundworkIT {
     private fun checkQuestion(staff: FakePlayerClient) {
         var chat = staff.chatCount()
         val yes = openQuestion(staff)
-        repeat(2) { staff.clickContainerSlot(yes, 20) }
+        repeat(2) { staff.clickContainerSlot(yes, 11) }
         staff.awaitChatContaining("You said yes.", chat)
         Thread.sleep(1000)
         assertEquals(1, staff.chatSince(chat).count { "You said" in it }, "${staff.chatSince(chat)}")
@@ -148,7 +148,7 @@ class GroundworkIT {
         staff.awaitChatContaining("You said no, or closed it.", chat)
 
         chat = staff.chatCount()
-        staff.clickContainerSlot(openQuestion(staff), 24)
+        staff.clickContainerSlot(openQuestion(staff), 15)
         staff.awaitChatContaining("You said no, or closed it.", chat)
         Thread.sleep(500)
         assertEquals(1, staff.chatSince(chat).count { "You said" in it }, "${staff.chatSince(chat)}")
@@ -159,6 +159,7 @@ class GroundworkIT {
         val since = staff.slotUpdateCount()
         staff.clickContainerSlot(menu, 4)
         staff.shiftClickContainerSlot(menu, 4)
+        staff.shiftClickContainerSlot(menu, 0)
         Thread.sleep(1000)
         staff.closeContainer(menu)
         Thread.sleep(1000)
@@ -169,7 +170,7 @@ class GroundworkIT {
     private fun openTyping(staff: FakePlayerClient): org.cloudburstmc.nbt.NbtMap {
         val menu = openMenu(staff)
         val since = staff.dialogCount()
-        staff.clickContainerSlot(menu, 24)
+        staff.clickContainerSlot(menu, 14)
         return staff.awaitDialog(since)
     }
 

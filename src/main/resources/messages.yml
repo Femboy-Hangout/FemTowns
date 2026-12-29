@@ -11,6 +11,13 @@ menu:
   # Chest menus can't type, so Java players get this window's buttons when they have to type something.
   done: "Done"
   cancel: "Cancel"
+  # Under every button in a chest menu.
+  click: "<yellow>» Click</yellow>"
+  back: "Back"
+  previous: "Previous page"
+  next: "Next page"
+  # <page>, <pages>
+  page: "Page <page> of <pages>"
 
 # Used in the texts below, where it says <direction>.
 direction:
@@ -37,12 +44,25 @@ camps:
   traveller-says: "<color:#c084fc>Traveller:</color> Come and warm up by the fire. Our leader does the talking."
   protected: "<color:#ff6b81>This belongs to the travellers.</color>"
   no-claim: "<color:#ff6b81>There's a traveller camp here, so this land can't be claimed.</color>"
-  # /camps. <count>
-  list-header: "<color:#c084fc>Traveller camps that have been found: <count></color>"
-  list-empty: "<color:#a1a1aa>Nobody has found a traveller camp yet. They're out in new land, so look for smoke.</color>"
+  # The /camps menu. <count>
+  menu-title: "FemTowns • Camps"
+  menu-heading: "<bold><color:#c084fc>Traveller camps</color></bold>"
+  menu-count: "<gray>Found so far:</gray> <white><count></white>"
+  menu-order: "<gray>The nearest are first.</gray>"
+  menu-empty: "<gray>Nobody has found one yet.</gray>"
+  menu-empty-2: "<gray>They're out in new land, so look for smoke.</gray>"
   # <direction> (seen from the player), <blocks>
-  list-line: "<color:#a1a1aa>- To the <direction>, about <blocks> blocks</color>"
-  list-close: "<color:#a1a1aa>- Close by</color>"
+  menu-camp: "Camp to the <direction>"
+  menu-camp-hint: "About <blocks> blocks away"
+  menu-close: "Camp close by"
+  menu-close-hint: "Look for the smoke"
+  # In chat, after pressing one.
+  way: "<color:#a1a1aa>That camp is about <blocks> blocks to the <direction>.</color>"
+  way-close: "<color:#a1a1aa>That camp is close by. Look for the smoke.</color>"
+  mute-button: "Messages about new camps: <color:#7ee8a2>on</color>"
+  mute-hint: "Turns them off, only for you"
+  unmute-button: "Messages about new camps: <color:#ff6b81>off</color>"
+  unmute-hint: "Turns them back on"
   wrong-world: "<color:#ff6b81>Traveller camps are only in the overworld.</color>"
   muted: "<color:#a1a1aa>You won't hear about newly found camps anymore. /camps mute turns it back on.</color>"
   unmuted: "<color:#7ee8a2>You'll hear about newly found camps again.</color>"
@@ -108,28 +128,36 @@ admin:
     spawned: "<color:#7ee8a2>Camp <number> is here now.</color>"
     remove-ask: "<color:#ff6b81>This takes camp <number> off the list, removes its villagers and horses, and ends its protection. The tents stay. It can't be undone.</color> Type /femtowns removecamp <number> confirm"
     removed: "<color:#7ee8a2>Camp <number> is removed.</color>"
-    menu-title: "Camps"
-    # <count>
-    menu-text: "<color:#a1a1aa>Known camps: <count>. The nearest are first.</color>"
+    menu-title: "FemTowns • Camps"
+    menu-heading: "<bold><color:#c084fc>Traveller camps</color></bold>"
+    # <count>, <found>
+    menu-count: "<gray>Known:</gray> <white><count></white> <dark_gray>·</dark_gray> <gray>Found:</gray> <white><found></white>"
+    menu-order: "<gray>The nearest are first.</gray>"
+    menu-place: "<gray>Place:</gray> <white><x>, <z></white> <gray>in <world></gray>"
+    # <blocks>, <direction>
+    menu-distance: "<gray>From you:</gray> <white><blocks> blocks <direction></white>"
+    menu-found: "<gray>Players:</gray> <found>"
+    camp-title: "FemTowns • Camp <number>"
+    camp-heading: "<bold><color:#c084fc>Camp <number></color></bold>"
     menu-camp: "Camp <number>"
     menu-camp-hint: "<x>, <z> - <found>"
-    previous: "Previous page"
-    next: "Next page"
-    back: "Back"
     find-button: "Find a new one"
     find-hint: "Takes you to a camp nobody has seen yet"
     spawn-button: "Put a camp here"
     spawn-hint: "On flat ground, or it looks odd"
     go-button: "Go there"
-    remove-button: "Remove"
+    go-hint: "Takes you to its campfire"
+    remove-button: "<color:#ff6b81>Remove</color>"
+    remove-hint: "Asks you first"
     remove-title: "Remove camp <number>?"
-    remove-text: "<color:#a1a1aa>Its villagers and horses go and it isn't protected anymore. The tents stay. It can't be undone.</color>"
-    remove-yes: "Remove it"
-    remove-no: "Keep it"
+    remove-text: "<gray>Its villagers and horses go, and it isn't protected anymore.</gray>"
+    remove-text-2: "<gray>The tents stay. It can't be undone.</gray>"
+    remove-yes: "<color:#ff6b81>Remove it</color>"
+    remove-no: "<color:#7ee8a2>Keep it</color>"
 
   # /femtowns testmenu: a menu that does nothing, to check that every kind opens on Java and Bedrock.
   test:
-    title: "Test menu"
+    title: "FemTowns • Test menu"
     text: "<color:#a1a1aa>Nothing here costs anything. Try every button.</color>"
     question-button: "Ask me something"
     question-hint: "Opens a yes or no question"

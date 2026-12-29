@@ -9,7 +9,7 @@ Small traveller camps that appear in new land, like villages do. You can find th
 - A campfire with a tall smoke column, two or three tents, sometimes a pile of logs, a hitching post, three villagers and up to two horses.
 - Within 150 blocks, a line above the hotbar: "You smell a campfire to the west". It stops once you've been to that camp.
 - The first player to reach a camp gets a message, and everyone else hears who found one and roughly where.
-- `/camps` lists the ones that have been found, with a direction and a rounded distance. `/camps mute` turns the messages about new ones off, for you.
+- `/camps` opens a menu with the ones that have been found, with a direction and a rounded distance. Press one to get that in chat. The bell turns the messages about new ones off, for you, and so does `/camps mute`.
 - The villagers talk when you click, tap or hit them. They don't trade.
 
 ## Where they are

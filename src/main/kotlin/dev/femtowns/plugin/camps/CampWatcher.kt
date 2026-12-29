@@ -102,7 +102,7 @@ class CampWatcher(private val plugin: FemTownsPlugin, private val camps: CampReg
 
     private fun direction(dx: Double, dz: Double) = Messages.text(Direction.of(dx, dz).key)
 
-    private fun isMuted(player: Player) = player.persistentDataContainer.has(mutedKey, PersistentDataType.BOOLEAN)
+    fun isMuted(player: Player) = player.persistentDataContainer.has(mutedKey, PersistentDataType.BOOLEAN)
 
     /** True when the messages are off now. */
     fun toggleMute(player: Player): Boolean {

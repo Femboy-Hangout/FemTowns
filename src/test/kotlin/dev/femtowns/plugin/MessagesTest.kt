@@ -40,7 +40,7 @@ class MessagesTest {
     fun `a changed text is used, and a missing one uses the default`() {
         use("admin:\n  test:\n    said-yes: Yay")
         assertEquals("Yay", words(Messages.text("admin.test.said-yes")))
-        assertEquals("Test menu", words(Messages.text("admin.test.title")))
+        assertEquals("FemTowns • Test menu", words(Messages.text("admin.test.title")))
     }
 
     @Test

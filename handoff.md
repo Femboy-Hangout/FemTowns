@@ -8,7 +8,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Where things stand (2026-12-29)
 
-- Version 0.3.1, not released. It runs on the test server only, next to the other Fem plugins.
+- Version 0.3.2, not released. It runs on the test server only, next to the other Fem plugins.
 - **Milestone 0 (Lands proof)** passes all ten checks on Paper 26.4.1 build 93 and Folia 26.3, with Lands 9.8.1, the version the SMP runs, and with 9.1.1.
 - **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet, and CI hasn't run on GitHub yet.
 - **Milestone 2 (camps)** is built: they generate in new land, are protected, can be found, and staff can manage them. See [Camps](docs/camps.md). Nobody has looked at one in game yet, on Java or Bedrock. There are no towns yet.
@@ -48,6 +48,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.3.2 | `/camps` is a menu now, with a button to turn the messages about new camps off. The menus look like the ones in FemItems: a border, a picture of what it's about, and Back and pages in the bottom row. The camps menu shows how far away each camp is |
 | 0.3.1 | `/femtowns findcamp` takes you to a camp nobody has seen. `spawncamp` warns you when the ground is uneven. Camps are in taiga too, they were missing there. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.0 | Milestone 2: camps in new land, `/camps`, and the staff menu and commands for them. Reloading with PlugManX works on Paper |
 | 0.2.2 | The game knows every `/femtowns` command now: it lists them while you type and no longer treats them as plain text. `menu` is called `testmenu` now. The ten Lands checks pass on 9.8.1 |

@@ -7,17 +7,22 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Shows a [Screen] to a player: a form on Bedrock, a chest menu or a window with a text box on Java. */
 class Menus(private val plugin: Plugin, private val forms: BedrockForms) {
-    /** From any thread. */
+    /** From any thread, but not from inside an inventory event. Right away when it can, so one menu turns into the next without a flash. */
     fun open(player: Player, screen: Screen) {
-        player.scheduler.run(plugin, { show(player, screen) }, null)
+        if (plugin.server.isOwnedByCurrentRegion(player)) show(player, screen)
+        else player.scheduler.run(plugin, { show(player, screen) }, null)
     }
 
     private fun show(player: Player, screen: Screen) {
         val answers = Answers(player)
         if (forms.show(player, screen, answers::take)) return
         when (screen) {
-            is TextInput -> TextWindow.show(player, screen, answers::take)
-            else -> ChestMenu(screen, answers::take).open(player)
+            is TextInput -> {
+                // Closing a chest after the window opened would close the window.
+                if (player.openInventory.topInventory.holder is ChestMenu) player.closeInventory()
+                TextWindow.show(player, screen, answers::take)
+            }
+            else -> ChestMenu(screen, answers::take).also { answers.chest = it }.open(player)
         }
     }
 
@@ -28,14 +33,19 @@ class Menus(private val plugin: Plugin, private val forms: BedrockForms) {
      */
     private inner class Answers(private val player: Player) {
         private val answered = AtomicBoolean()
+        var chest: ChestMenu? = null
 
         fun take(action: () -> Unit) {
             // A form can still be open while the plugin is reloaded. Its answer is for the old copy, so it counts as closed.
             if (!answered.compareAndSet(false, true) || !plugin.isEnabled) return
             player.scheduler.run(plugin, {
                 if (player.isOnline) {
-                    if (player.openInventory.topInventory.holder is ChestMenu) player.closeInventory()
-                    action()
+                    try {
+                        action()
+                    } finally {
+                        // Only if nothing else opened. Closing it first would move the mouse back to the middle every time.
+                        if (chest != null && player.openInventory.topInventory.holder === chest) player.closeInventory()
+                    }
                 }
             }, null)
         }

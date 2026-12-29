@@ -125,7 +125,7 @@ class FemTownsPlugin : JavaPlugin() {
         watcher.start()
         this.camps = camps
         campStaff = CampStaff(this, camps, folk, watcher)
-        return CampsCommand(camps, watcher)
+        return CampsCommand(camps, watcher, menus)
     }
 
     private fun connectLands(): LandTest? {

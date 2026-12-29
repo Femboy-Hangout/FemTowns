@@ -1,5 +1,6 @@
 package dev.femtowns.plugin.menus
 
+import dev.femtowns.plugin.Messages
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 
@@ -16,21 +17,48 @@ sealed interface Screen {
     val text: List<Component>
 }
 
-/** [icon] is only seen in a chest menu. [hint] is a short second line. */
-class Button(val label: Component, val icon: Material, val hint: Component? = null, val action: () -> Unit)
+/**
+ * [icon] and [lore] are only seen in a chest menu. [hint] is the short second line on a form's button, and the lore too
+ * when there's no longer one.
+ */
+class Button(
+    val label: Component,
+    val icon: Material,
+    val hint: Component? = null,
+    val lore: List<Component> = listOfNotNull(hint),
+    val action: () -> Unit,
+)
 
+/** Which page this is, counted from 0. */
+class Pages(val page: Int, val count: Int, val open: (Int) -> Unit)
+
+/** [tools] are about the menu itself, like "Find a new one", and sit in the bottom row. */
 class Choices(
     override val title: Component,
     override val text: List<Component>,
     val buttons: List<Button>,
+    val icon: Material = Material.BOOK,
+    val tools: List<Button> = emptyList(),
+    val pages: Pages? = null,
+    onBack: (() -> Unit)? = null,
 ) : Screen {
+    val previous = pages?.takeIf { it.page > 0 }?.let { Button(Messages.text("menu.previous"), Material.SPECTRAL_ARROW) { it.open(it.page - 1) } }
+    val next = pages?.takeIf { it.page < it.count - 1 }?.let { Button(Messages.text("menu.next"), Material.SPECTRAL_ARROW) { it.open(it.page + 1) } }
+    val back = onBack?.let { Button(Messages.text("menu.back"), Material.ARROW, action = it) }
+
+    /** Everything that can be pressed, in the order a form shows it. */
+    val all: List<Button> = buttons + listOfNotNull(next, previous) + tools + listOfNotNull(back)
+
     init {
-        require(buttons.size in 1..MOST) { "A menu needs 1 to $MOST buttons, not ${buttons.size}" }
+        require(buttons.size <= MOST) { "A menu fits $MOST buttons, not ${buttons.size}" }
+        require(tools.size <= MOST_TOOLS) { "A menu fits $MOST_TOOLS tools, not ${tools.size}" }
+        require(all.isNotEmpty()) { "A menu needs something to press" }
     }
 
     companion object {
-        /** What fits in a chest under the row with the text. */
-        const val MOST = 45
+        /** Four rows of seven, inside the border of a chest. */
+        const val MOST = 28
+        const val MOST_TOOLS = 3
     }
 }
 

@@ -3,6 +3,7 @@ package dev.femtowns.plugin.bedrock
 import dev.femtowns.plugin.menus.Button
 import dev.femtowns.plugin.menus.Choices
 import dev.femtowns.plugin.menus.Confirm
+import dev.femtowns.plugin.menus.Pages
 import dev.femtowns.plugin.menus.Screen
 import dev.femtowns.plugin.menus.TextInput
 import net.kyori.adventure.text.Component
@@ -50,6 +51,14 @@ class FormsTest {
     }
 
     @Test
+    fun `pages, tools and back work in a form too`() {
+        fun button(name: String) = Button(text(name), Material.STONE) { happened += name }
+        val menu = Choices(text("Title"), emptyList(), listOf(button("a")), tools = listOf(button("tool")),
+            pages = Pages(1, 3) { happened += "page $it" }, onBack = { happened += "back" })
+        assertEquals(listOf("a", "page 2", "page 0", "tool", "back"), (0..4).flatMap { answer(menu, "$it") })
+    }
+
+    @Test
     fun `an answer that can't exist does nothing`() {
         for (nonsense in listOf("7", "-1", "banana")) assertEquals(emptyList(), answer(choices, nonsense))
         assertEquals(listOf("no"), answer(confirm, "banana"))
@@ -71,9 +80,9 @@ class FormsTest {
     }
 
     @Test
-    fun `buttons have no colour codes, the text does`() {
+    fun `buttons don't have our colours, the text does`() {
         val simple = Forms.build(choices) { it() } as SimpleForm
-        assertEquals(listOf("First\nHint", "Second"), simple.buttons().map { it?.text() })
+        assertEquals(listOf("First\n§8Hint", "Second"), simple.buttons().map { it?.text() })
         assertEquals("§cOne\n§cTwo", simple.content())
         assertEquals("Yes", (Forms.build(confirm) { it() } as ModalForm).button1())
         assertEquals("Name", (Forms.build(input()) { it() } as CustomForm).title())

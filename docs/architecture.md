@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.3.1)
+## What exists (0.3.2)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -22,7 +22,7 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `lands/CampClaims.kt` | Keeps the land around a camp free in Lands |
 | `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
 | `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
-| `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java |
+| `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java. The chest has the same style as the menus of FemItems |
 | `bedrock/BedrockForms.kt` | Who's on Bedrock, and sending them forms |
 | `bedrock/Forms.kt`, `bedrock/Bridges.kt` | The only code that names Floodgate, Geyser or form classes |
 | `storage/Database.kt` | The H2 database on its own thread, with upgrades |
@@ -79,6 +79,7 @@ Lands can answer on another thread. Go to the right region or entity scheduler b
 A menu is described once as a `Screen` and opened with `Menus.open`, so a feature can't have a chest menu and forget the form.
 
 - What a button does runs on the player's own thread, at most once. Still check everything again in there: a form can stay open for a long time.
+- A menu that opens from another one replaces it. Don't close the old one first, that moves the player's mouse back to the middle.
 - If no form can be sent, the normal menu opens and the console says so once.
 - Only touch `Forms` and the bridges after checking the plugin is enabled. Floodgate can fail to start, and Geyser often isn't there.
 - In Cumulus 1.1.2 (the form library), `closedOrInvalidResultHandler` with a plain `Runnable` skips answers it can't read. Use the kind with a parameter.

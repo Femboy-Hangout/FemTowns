@@ -8,18 +8,32 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ScreenTest {
+    private val button = Button(Component.text("a"), Material.STONE) {}
+
     @Test
-    fun `every button gets its own slot, never the one with the text`() {
-        for (count in 1..Choices.MOST) {
-            val slots = ChestMenu.buttonSlots(count)
-            assertEquals(count, slots.toSet().size)
-            assertTrue(slots.all { it in 9..53 }, "$count buttons: $slots")
+    fun `everything has its own slot, and buttons stay inside the border`() {
+        for (count in 0..Choices.MOST) {
+            val menu = Choices(Component.empty(), emptyList(), List(count) { Button(Component.empty(), Material.STONE) {} },
+                tools = List(Choices.MOST_TOOLS) { Button(Component.empty(), Material.STONE) {} }, pages = Pages(1, 3) {}, onBack = {})
+            val slots = ChestMenu.slots(menu)
+            val size = ChestMenu.size(menu)
+            assertEquals(menu.all.toSet(), slots.values.toSet(), "$count buttons")
+            assertTrue(size <= 54 && slots.keys.all { it in 9 until size })
+            assertTrue(size - 5 !in slots, "The page number goes there")
+            assertTrue(slots.filterValues { it in menu.buttons }.keys.all { it % 9 in 1..7 && it < size - 9 })
         }
     }
 
     @Test
+    fun `the first page has no previous and the last no next`() {
+        fun page(page: Int, count: Int) = Choices(Component.empty(), emptyList(), listOf(button), pages = Pages(page, count) {})
+        assertEquals(listOf(null, null), page(0, 1).let { listOf(it.previous, it.next) })
+        assertEquals(listOf(true, false), page(0, 2).let { listOf(it.previous == null, it.next == null) })
+        assertEquals(listOf(false, true), page(1, 2).let { listOf(it.previous == null, it.next == null) })
+    }
+
+    @Test
     fun `a menu that can't fit is refused`() {
-        val button = Button(Component.text("a"), Material.STONE) {}
         assertFailsWith<IllegalArgumentException> { Choices(Component.empty(), emptyList(), List(Choices.MOST + 1) { button }) }
         assertFailsWith<IllegalArgumentException> { Choices(Component.empty(), emptyList(), emptyList()) }
     }

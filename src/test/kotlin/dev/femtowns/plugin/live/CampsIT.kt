@@ -119,7 +119,20 @@ class CampsIT {
         assertEquals(3, staff.count("villager"))
 
         // The list, and muting.
-        visitor.ask("camps", "1 camp|Close by")
+        fun camps(): OpenedScreen {
+            val since = visitor.openedScreenCount()
+            visitor.sendCommand("camps")
+            return visitor.awaitScreenTitleContaining("Camps", since)
+        }
+        chat = visitor.chatCount()
+        visitor.clickContainerSlot(camps(), 13)
+        visitor.awaitChatContaining("That camp is close by", chat)
+        // The bell in the corner, and the menu comes back.
+        val bell = camps()
+        val again = visitor.openedScreenCount()
+        visitor.clickContainerSlot(bell, 26)
+        visitor.closeContainer(visitor.awaitScreenTitleContaining("Camps", again))
+        visitor.ask("camps mute", "hear about newly found camps again")
         visitor.ask("camps mute", "won't hear")
         visitor.ask("camps mute", "hear")
 
@@ -128,7 +141,21 @@ class CampsIT {
         visitor.close()
         val menus = staff.openedScreenCount()
         staff.sendCommand("femtowns menu")
-        staff.closeContainer(staff.awaitScreenTitleContaining("Camps", menus))
+        val list = staff.awaitScreenTitleContaining("Camps", menus)
+        // The only camp sits in the middle. Into it, to the question, "keep it", and back to the list.
+        var since = staff.openedScreenCount()
+        staff.clickContainerSlot(list, 13)
+        val one = staff.awaitScreenTitleContaining("Camp $number", since)
+        since = staff.openedScreenCount()
+        staff.clickContainerSlot(one, 14)
+        val question = staff.awaitScreenTitleContaining("Remove camp $number?", since)
+        since = staff.openedScreenCount()
+        staff.clickContainerSlot(question, 15)
+        val kept = staff.awaitScreenTitleContaining("Camp $number", since)
+        since = staff.openedScreenCount()
+        staff.clickContainerSlot(kept, 18)
+        staff.closeContainer(staff.awaitScreenTitleContaining("Camps", since))
+        assertEquals(3, staff.count("villager"), "Keeping it changed something")
     }
 
     private fun afterRestart(staff: FakePlayerClient) {

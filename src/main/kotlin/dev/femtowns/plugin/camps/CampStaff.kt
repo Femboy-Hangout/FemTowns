@@ -5,6 +5,8 @@ import dev.femtowns.plugin.Messages
 import dev.femtowns.plugin.menus.Button
 import dev.femtowns.plugin.menus.Choices
 import dev.femtowns.plugin.menus.Confirm
+import dev.femtowns.plugin.menus.Pages
+import net.kyori.adventure.text.Component
 import org.bukkit.HeightMap
 import org.bukkit.Location
 import org.bukkit.Material
@@ -15,6 +17,8 @@ import org.bukkit.block.Campfire
 import org.bukkit.block.data.type.Campfire as CampfireData
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** What staff can do with camps, from the commands and from the menu. */
 class CampStaff(private val plugin: FemTownsPlugin, private val camps: CampRegistry, private val folk: CampFolk, private val watcher: CampWatcher) {
@@ -142,49 +146,72 @@ class CampStaff(private val plugin: FemTownsPlugin, private val camps: CampRegis
         sender.sendMessage(Messages.chat("admin.camps.removed", "number" to id))
     }
 
+    /** Place, distance (only in the same world) and whether it's found, one line each. */
+    private fun details(player: Player, camp: Camp): List<Component> {
+        val at = player.location
+        return listOfNotNull(
+            describe("admin.camps.menu-place", camp),
+            if (camp.world != player.world.uid) null else Messages.text(
+                "admin.camps.menu-distance",
+                "blocks" to "%,d".format(Locale.ENGLISH, camp.distance(at.x, at.z).roundToInt()),
+                "direction" to Messages.text(Direction.of(camp.x + 0.5 - at.x, camp.z + 0.5 - at.z).key),
+            ),
+            describe("admin.camps.menu-found", camp),
+        )
+    }
+
+    private fun icon(camp: Camp) = if (camp.foundBy != null) Material.CAMPFIRE else Material.SOUL_CAMPFIRE
+
     fun menu(player: Player, page: Int = 0) {
         val at = player.location
         val all = plugin.server.worlds.flatMap { camps.inWorld(it.uid) }
             .sortedWith(compareBy({ it.world != player.world.uid }, { it.distance(at.x, at.z) }))
-        val shown = all.drop(page * MENU_PAGE).take(MENU_PAGE)
-        val buttons = shown.map { camp ->
-            Button(describe("admin.camps.menu-camp", camp), if (camp.foundBy != null) Material.CAMPFIRE else Material.SOUL_CAMPFIRE, describe("admin.camps.menu-camp-hint", camp)) {
-                one(player, camp.id)
-            }
-        }.toMutableList()
-        if (page > 0) buttons += Button(Messages.text("admin.camps.previous"), Material.ARROW) { menu(player, page - 1) }
-        if (all.size > (page + 1) * MENU_PAGE) buttons += Button(Messages.text("admin.camps.next"), Material.ARROW) { menu(player, page + 1) }
-        buttons += Button(Messages.text("admin.camps.find-button"), Material.SPYGLASS, Messages.text("admin.camps.find-hint")) { findNew(player) }
-        buttons += Button(Messages.text("admin.camps.spawn-button"), Material.OAK_SAPLING, Messages.text("admin.camps.spawn-hint")) { spawn(player) }
-        plugin.menus.open(player, Choices(Messages.text("admin.camps.menu-title"), listOf(Messages.text("admin.camps.menu-text", "count" to all.size)), buttons))
+        val pages = ((all.size + Choices.MOST - 1) / Choices.MOST).coerceAtLeast(1)
+        // Camps can be gone since the page before was opened.
+        val shown = page.coerceIn(0, pages - 1)
+        plugin.menus.open(player, Choices(
+            title = Messages.text("admin.camps.menu-title"),
+            text = listOf(Messages.text("admin.camps.menu-heading")) +
+                if (all.isEmpty()) listOf(Messages.text("admin.camps.none"))
+                else listOf(Messages.text("admin.camps.menu-count", "count" to all.size, "found" to all.count { it.foundBy != null }), Messages.text("admin.camps.menu-order")),
+            icon = Material.CAMPFIRE,
+            buttons = all.drop(shown * Choices.MOST).take(Choices.MOST).map { camp ->
+                Button(describe("admin.camps.menu-camp", camp), icon(camp), describe("admin.camps.menu-camp-hint", camp), details(player, camp)) { one(player, camp.id, shown) }
+            },
+            tools = listOf(
+                Button(Messages.text("admin.camps.find-button"), Material.SPYGLASS, Messages.text("admin.camps.find-hint")) { findNew(player) },
+                Button(Messages.text("admin.camps.spawn-button"), Material.OAK_SAPLING, Messages.text("admin.camps.spawn-hint")) { spawn(player) },
+            ),
+            pages = Pages(shown, pages) { menu(player, it) },
+        ))
     }
 
-    private fun one(player: Player, id: Int) {
+    private fun one(player: Player, id: Int, page: Int) {
         val camp = find(player, id) ?: return
         plugin.menus.open(player, Choices(
-            title = describe("admin.camps.menu-camp", camp),
-            text = listOf(describe("admin.camps.line", camp)),
+            title = describe("admin.camps.camp-title", camp),
+            text = listOf(describe("admin.camps.camp-heading", camp)) + details(player, camp),
+            icon = icon(camp),
             buttons = listOf(
-                Button(Messages.text("admin.camps.go-button"), Material.ENDER_PEARL) { goTo(player, id) },
-                Button(Messages.text("admin.camps.remove-button"), Material.BARRIER) {
+                Button(Messages.text("admin.camps.go-button"), Material.ENDER_PEARL, Messages.text("admin.camps.go-hint")) { goTo(player, id) },
+                Button(Messages.text("admin.camps.remove-button"), Material.BARRIER, Messages.text("admin.camps.remove-hint")) {
                     plugin.menus.open(player, Confirm(
                         title = describe("admin.camps.remove-title", camp),
-                        text = listOf(Messages.text("admin.camps.remove-text")),
+                        text = listOf(describe("admin.camps.remove-title", camp), Messages.text("admin.camps.remove-text"), Messages.text("admin.camps.remove-text-2")),
                         yes = Messages.text("admin.camps.remove-yes"),
                         no = Messages.text("admin.camps.remove-no"),
-                        onNo = { one(player, id) },
+                        onNo = { one(player, id, page) },
                         // The permission can be gone by now: forms stay open for a long time.
                         onYes = { if (player.hasPermission("femtowns.admin")) remove(player, id, confirmed = true) },
                     ))
                 },
-                Button(Messages.text("admin.camps.back"), Material.ARROW) { menu(player) },
             ),
+            onBack = { menu(player, page) },
         ))
     }
 
     private companion object {
         const val PAGE = 8
-        const val MENU_PAGE = 36
         /** Two camps never touch, and neither do the towns they grow into. */
         const val ROOM = 150.0
         const val MOST_STEEP = 3

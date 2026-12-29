@@ -62,7 +62,7 @@ For everyone:
 
 | Command | What it does |
 | --- | --- |
-| `/camps` | The camps that have been found, with a rough direction |
+| `/camps` | Opens a menu with the camps that have been found, and roughly where they are |
 | `/camps mute` | Turns the messages about newly found camps off or on, for you |
 
 For staff:
