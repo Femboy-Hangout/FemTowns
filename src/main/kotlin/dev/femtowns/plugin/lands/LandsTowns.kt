@@ -29,15 +29,19 @@ class LandsTowns(private val plugin: Plugin) {
     /** Runs [action] once Lands has loaded its lands (right away when it already has). */
     fun whenLoaded(action: () -> Unit) = lands.onLoad(Runnable { action() })
 
+    /** A land's name in Lands that's still free, or null when there's none. */
+    fun freeName(founder: String): String? = LandNames.candidates(founder).firstOrNull { lands.getLandByName(it) == null }
+
+    /** A claimed chunk that's in the way of a town with this [middle], or null when there's room. */
+    fun inTheWay(world: World, middle: ChunkPos): ChunkPos? =
+        TownArea.chunks(middle, TownArea.RADIUS + TownArea.MARGIN).firstOrNull { lands.getLandByUnloadedChunk(world, it.x, it.z) != null }
+
     /** Creates a protected town around [centre], or fails and leaves nothing behind. */
-    fun create(founder: Player, centre: Location, title: String): CompletableFuture<ULID> {
+    fun create(founder: Player, centre: Location, title: String, name: String? = freeName(founder.name)): CompletableFuture<ULID> {
         val world = centre.world
         val middle = ChunkPos(centre.blockX shr 4, centre.blockZ shr 4)
-        val taken = TownArea.chunks(middle, TownArea.RADIUS + TownArea.MARGIN)
-            .firstOrNull { lands.getLandByUnloadedChunk(world, it.x, it.z) != null }
-        if (taken != null) return refused("chunk ${taken.x}, ${taken.z} is claimed or too close to a claim")
-        val name = LandNames.candidates(founder.name).firstOrNull { lands.getLandByName(it) == null }
-            ?: return refused("no free land name for ${founder.name}")
+        inTheWay(world, middle)?.let { return refused("chunk ${it.x}, ${it.z} is claimed or too close to a claim") }
+        if (name == null) return refused("no free land name for ${founder.name}")
 
         // Lands wants a creator and makes them the owner, which uses up their slot. release() undoes that right away.
         val creator = lands.getLandPlayer(founder.uniqueId) ?: return refused("Lands hasn't loaded ${founder.name} yet")
@@ -91,11 +95,39 @@ class LandsTowns(private val plugin: Plugin) {
         set(Flags.EXPIRATION_SHIELD, true)
     }
 
-    /** False when Lands hasn't loaded the player yet: try again in a moment. */
-    fun giveAccess(player: Player, id: ULID): Boolean {
+    /**
+     * What's left of a town that was never finished, or nothing. The server can have stopped before we knew the id, so it
+     * goes by name. Only a land that can't be anyone else's: a player can have one with the same name by now.
+     */
+    fun deleteLeftover(name: String, founder: UUID): CompletableFuture<Boolean> {
+        val land = lands.getLandByName(name) ?: return CompletableFuture.completedFuture(false)
+        if (land.landType != LandType.ADMIN || land.ownerUID != NOBODY && land.ownerUID != founder) return CompletableFuture.completedFuture(false)
+        return land.delete(null)
+    }
+
+    fun setTitle(id: ULID, title: String) { lands.getLandByULID(id)?.setTitleMessage(title) }
+
+    fun removeAccess(id: ULID, player: UUID) {
+        val land = lands.getLandByULID(id) ?: return
+        releaseAgain(land, player)
+        land.removeSystemFlagStates(player)
+    }
+
+    /** After a crash, Lands can have forgotten part of [release]. Then they'd have all rights, and it would use one of their own slots. */
+    private fun releaseAgain(land: Land, player: UUID) {
+        if (land.ownerUID == player) land.setOwner(NOBODY)
+        if (!land.isTrusted(player)) return
+        land.untrustPlayer(player)
+        lands.getLandPlayer(player)?.let { if (it.getEditLand(false)?.ulid == land.ulid) it.setEditLand(null) }
+        plugin.logger.info("Lands still had $player as a member of ${land.name}. That's put right.")
+    }
+
+    /** False when Lands hasn't loaded the player yet: try again in a moment. [build] is off in towns until they have yards. */
+    fun giveAccess(player: Player, id: ULID, build: Boolean): Boolean {
         val land = lands.getLandByULID(id) ?: return false
         val landPlayer = lands.getLandPlayer(player.uniqueId) ?: return false
-        land.setSystemFlagStates(landPlayer, SystemFlagStates(lands, founderFlags()))
+        releaseAgain(land, player.uniqueId)
+        land.setSystemFlagStates(landPlayer, SystemFlagStates(lands, if (build) VISIT + BUILD else VISIT))
         return true
     }
 
@@ -123,16 +155,16 @@ class LandsTowns(private val plugin: Plugin) {
 
     fun ownerOfChunk(world: World, chunk: ChunkPos): String = lands.getLandByUnloadedChunk(world, chunk.x, chunk.z)?.name ?: "nobody"
 
-    private fun founderFlags(): Set<RoleFlag> = setOf(
-        Flags.LAND_ENTER, Flags.INTERACT_GENERAL, Flags.INTERACT_MECHANISM, Flags.INTERACT_CONTAINER, Flags.INTERACT_DOOR,
-        Flags.INTERACT_TRAPDOOR, Flags.INTERACT_VILLAGER, Flags.ITEM_PICKUP, Flags.ENDER_PEARL, Flags.VEHICLE_USE,
-        Flags.BLOCK_PLACE, Flags.BLOCK_BREAK, Flags.PLANT, Flags.HARVEST, Flags.SHEAR, Flags.ATTACK_MONSTER,
-    )
-
     private fun <T> refused(why: String): CompletableFuture<T> = CompletableFuture.failedFuture(LandsRefused(why))
 
     private companion object {
         /** Owns every town in Lands. Not a real player, so no one's limits or expiry apply. Never change it. */
         val NOBODY: UUID = UUID.nameUUIDFromBytes("FemTowns:nobody".toByteArray())
+
+        val VISIT: Set<RoleFlag> = setOf(
+            Flags.LAND_ENTER, Flags.INTERACT_GENERAL, Flags.INTERACT_MECHANISM, Flags.INTERACT_CONTAINER, Flags.INTERACT_DOOR,
+            Flags.INTERACT_TRAPDOOR, Flags.INTERACT_VILLAGER, Flags.ITEM_PICKUP, Flags.ENDER_PEARL, Flags.VEHICLE_USE, Flags.ATTACK_MONSTER,
+        )
+        val BUILD: Set<RoleFlag> = setOf(Flags.BLOCK_PLACE, Flags.BLOCK_BREAK, Flags.PLANT, Flags.HARVEST, Flags.SHEAR)
     }
 }

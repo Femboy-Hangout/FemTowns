@@ -29,6 +29,8 @@ Lands is a paid plugin, so **its jar never goes in the repo or in CI**. The live
 
 `ReloadIT` needs PlugManX there too.
 
+`TownsIT` and `TownCrashIT` need Lands, LuckPerms, VaultUnlocked and FemEconomy from there. They restart once before they begin: FemEconomy 1.0-013 can forget every balance of the session in which it made its database. `TownCrashIT` kills the server five times on purpose, so it takes a while.
+
 `SmithIT` needs VaultUnlocked and FemEconomy in the test server's `extra-plugins`, and FemItems with its items and LuckPerms in `plugins`. It's skipped without them.
 
 CI runs the unit tests and `GroundworkIT` on Paper 26.4.1 and Folia 26.3, on a server without Lands. The tests with Lands are run by hand before every release.
@@ -116,6 +118,13 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 - **Unit:** a payment stopped at any step ends finished or refunded.
 - **Live:** enough and too little money; two players at once; double click; logging out in the menu; Lands failing halfway costs nothing; a second town is refused; helpers get and lose access; abandoning frees the land; every staff command for towns, also for a founder who's offline; nothing is removed or given away without `confirm`; the staff menu does the same as the commands, and ordinary players can't open it.
 - **By hand:** claim and abandon on Java and Bedrock, also with a Bedrock name that has a prefix or a space.
+
+| Done | How |
+| --- | --- |
+| ✅ | Buying and running a town, on Paper 26.4.1 and Folia 26.3 (`TownsIT`): too little money, a double click, two buyers at once, leaving halfway, protection, helpers, names, the staff tools, a restart, and giving it up |
+| ✅ | Killing the server at five points of buying and giving up (`TownCrashIT`), on both: never paid for nothing. Afterwards access is given without an error, and the town uses none of the founder's own land slots |
+| ⬜ | Really opening a chest after a crash, Lands refusing a chunk halfway, land that has to be made again, a refund into a full inventory, `/plugman reload` with towns, and a replaced world |
+| ⬜ | By hand, on Java and Bedrock |
 
 ### 4: Upgrades
 

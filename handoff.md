@@ -8,24 +8,28 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Where things stand (2026-12-30)
 
-- Version 0.3.3, not released. It's not on any server yet.
+- Version 0.4.0, not released. It's not on any server yet.
 - **Milestone 0 (Lands proof)** passes all ten checks on Paper 26.4.1 build 93 and Folia 26.3, with Lands 9.8.1, the version the SMP runs, and with 9.1.1.
-- **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet, and CI hasn't run on GitHub yet.
-- **Milestone 2 (camps)** is built: they generate in new land, are protected, can be found, and staff can manage them. See [Camps](docs/camps.md). Nobody has looked at one in game yet, on Java or Bedrock. There are no towns yet.
+- **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet. CI passes on GitHub, also for 0.3.3.
+- **Milestone 2 (camps)** is built: they generate in new land, are protected, can be found, and staff can manage them. See [Camps](docs/camps.md). Nobody has looked at one in game yet, on Java or Bedrock.
+- **Milestone 3 (claiming)** is built: the camp leader explains and sells the camp, `/town`, helpers, names, giving it up, and the staff tools. See [Towns](docs/towns.md). A town has one stage and nobody can build in it yet. Nobody has tried it by hand yet, or on Bedrock.
 - **The smith** from milestone 5 is built ahead of the rest: menu, prices, paying and repairing. There are no town villagers yet, so staff try him with `/femtowns testsmith`. Nobody has tried him by hand yet, or on Bedrock.
 
 ## Next
 
 1. Look at a few camps by hand, on Java and Bedrock, and try `/femtowns testmenu` on Bedrock.
 2. Count camps in a large area, and compare how fast new land is made with and without them.
-3. Milestone 3: claiming.
+3. Buy a camp by hand, on Java and Bedrock, also with a Bedrock name with a prefix or a space.
+4. Milestone 4: yards, upgrades up to Homestead, and upkeep.
 
 ## Open
 
 - The SMP's villager reroll has to skip town villagers (before milestone 5).
-- A Bedrock player to test with (milestone 1). The test server has VaultUnlocked and FemEconomy now, ready for milestone 3.
+- A Bedrock player to test with (milestone 1). The test server has VaultUnlocked and FemEconomy now, so buying can be tried there.
 - FemEconomy doesn't log what players pay through VaultUnlocked, so its log won't show what towns cost them. FemEconomy may have to change for that.
 - Someone else should review the payment code before it goes on the SMP.
+- FemEconomy 1.0-013 can lose every balance: when it makes a new H2 database and the server stays on for a few minutes, that first session is gone after a restart, without an error. Seen on Folia 26.3 with only FemEconomy and VaultUnlocked. A database that already existed kept its money. Not tried on MySQL or a newer version. Until it's fixed, restart once right after a wipe, before players join.
+- If the server crashes within minutes after staff put a camp down with `spawncamp`, the world may not have saved it yet and the camp is empty. Remove it and put it down again.
 - Not checked yet: Lands' weekly upkeep with a real economy, expiry of an old town, and buckets, projectiles and other explosions at a town's edge.
 
 ## Build
@@ -49,10 +53,17 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - Folia has no `/item` command. The tests use `clear` and `give`.
 - Don't use plain dirt in a live test: grass grows over it, and that looks like a broken block.
 
+- After a crash Lands can still have the founder as a member of the town's land, with all rights and using their own slot. `LandsTowns.releaseAgain` puts that right when they join.
+- On Folia `/clear` answers with the number of players, not items. The tests count what's in the player's own inventory.
+- Lands puts its first-join items in the first hotbar slots a moment after joining, over what's there.
+- Lands asks `ChunkPreClaimEvent` for our own claims too, so `CampClaims` has to know when it's us.
+- The game turns a camp at random when it's placed, so its fire can be some blocks away from where you put it.
+
 ## History
 
 | Version | What |
 | --- | --- |
+| 0.4.0 | You can buy a camp and it's your town. The leader explains what you get, `/town` runs it, helpers, names, giving it up, and staff can list, change and repair towns. A crash while buying never costs money for nothing. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.3 | The smith: hold something worn, pay, and it's repaired. Better gear costs more, half worn costs half. `/femtowns testsmith` tries him, and `/femtowns` says if paying works. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.2 | `/camps` is a menu now, with a button to turn the messages about new camps off. The menus look like the ones in FemItems: a border, a picture of what it's about, and Back and pages in the bottom row. The camps menu shows how far away each camp is |
 | 0.3.1 | `/femtowns findcamp` takes you to a camp nobody has seen. `spawncamp` warns you when the ground is uneven. Camps are in taiga too, they were missing there. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |

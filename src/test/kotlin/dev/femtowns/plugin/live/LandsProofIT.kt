@@ -87,7 +87,8 @@ class LandsProofIT {
         Thread.sleep(1000)
         assertEquals(null, staff.commandWords("femtowns"))
         run("lp user Staff permission set femtowns.admin true", 3000)
-        assertEquals(setOf("reload", "testmenu", "testsmith", "landtest", "menu", "camps", "info", "tp", "findcamp", "spawncamp", "removecamp"), staff.commandWords("femtowns"))
+        assertEquals(setOf("reload", "testmenu", "testsmith", "landtest", "menu", "camps", "info", "tp", "findcamp", "spawncamp", "removecamp",
+            "list", "allow", "transfer", "rename", "helper", "remove", "repair"), staff.commandWords("femtowns"))
         assertEquals(setOf("create", "status", "delete", "block"), staff.commandWords("femtowns", "landtest"))
         val chat = staff.chatCount()
         staff.sendCommand("femtowns")

@@ -1,6 +1,8 @@
 package dev.femtowns.plugin.camps
 
 import dev.femtowns.plugin.Messages
+import dev.femtowns.plugin.lands.TownArea
+import dev.femtowns.plugin.towns.Town
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.GameMode
 import org.bukkit.block.Block
@@ -42,30 +44,56 @@ import org.bukkit.inventory.EquipmentSlot
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Before a camp is claimed nobody can change it, hurt its villagers or take its horses. Staff in creative can build. */
-class CampGuard(private val camps: CampRegistry, private val folk: CampFolk) : Listener {
+/**
+ * Nobody can change a camp, hurt its villagers or take its horses, also not once it's a town. Staff in creative can build.
+ * [onLeader] is what happens when someone talks to the leader.
+ */
+class CampGuard(
+    private val camps: CampRegistry, private val folk: CampFolk, private val townOf: (Int) -> Town?, private val onLeader: (Player, Camp) -> Unit,
+) : Listener {
     private val lastTold = ConcurrentHashMap<UUID, ConcurrentHashMap<String, Long>>()
+    private val lastBuild = ConcurrentHashMap<UUID, Long>()
 
     private fun camp(block: Block) = camps.at(block.world.uid, block.x, block.z)
 
     private fun mayBuild(player: Player) = player.gameMode == GameMode.CREATIVE && player.hasPermission("femtowns.admin")
 
     private fun protect(event: Cancellable, block: Block, player: Player? = null) {
-        if (camp(block) == null || player != null && mayBuild(player)) return
+        val camp = camp(block) ?: return
+        if (player != null && mayBuild(player)) return
         event.isCancelled = true
-        if (player != null) tell(player, "camps.protected")
+        if (player != null) tell(player, if (townOf(camp.id) == null) "camps.protected" else "town.no-building")
     }
 
     /** The same message at most once a second, because holding a button sends many clicks and Bedrock can send one tap twice. */
-    private fun tell(player: Player, message: String) {
+    private fun tell(player: Player, message: String) = once(player, message) { player.sendMessage(Messages.chat(message)) }
+
+    private fun once(player: Player, what: String, every: Long = 1000, action: () -> Unit) {
         val now = System.currentTimeMillis()
         val told = lastTold.computeIfAbsent(player.uniqueId) { ConcurrentHashMap() }
-        if (now - (told[message] ?: 0) < 1000) return
-        told[message] = now
-        player.sendMessage(Messages.chat(message))
+        if (now - (told[what] ?: 0) < every) return
+        told[what] = now
+        action()
     }
 
-    @EventHandler fun quit(event: PlayerQuitEvent) { lastTold.remove(event.player.uniqueId) }
+    @EventHandler fun quit(event: PlayerQuitEvent) {
+        lastTold.remove(event.player.uniqueId)
+        lastBuild.remove(event.player.uniqueId)
+    }
+
+    /** Building next to a camp is allowed, but whoever buys the camp gets it. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    fun buildingNear(event: BlockPlaceEvent) {
+        // Not for every block of a wall.
+        val now = System.currentTimeMillis()
+        if (now - (lastBuild[event.player.uniqueId] ?: 0) < 2000) return
+        lastBuild[event.player.uniqueId] = now
+        val block = event.block
+        if (mayBuild(event.player)) return
+        if (camps.inWorld(block.world.uid).any { it.needsChunk(block.x shr 4, block.z shr 4, TownArea.RADIUS) && townOf(it.id) == null }) {
+            once(event.player, "camps.build-warning", 600_000) { event.player.sendMessage(Messages.chat("camps.build-warning")) }
+        }
+    }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     fun breaking(event: BlockBreakEvent) = protect(event, event.block, event.player)
@@ -161,8 +189,11 @@ class CampGuard(private val camps: CampRegistry, private val folk: CampFolk) : L
         if (event.hand == EquipmentSlot.HAND) talk(event.player, event.rightClicked)
     }
 
-    private fun talk(player: Player, entity: Entity) =
-        tell(player, if (folk.isLeader(entity)) "camps.leader-says" else "camps.traveller-says")
+    private fun talk(player: Player, entity: Entity) {
+        val camp = folk.campOf(entity)?.let(camps::get) ?: return
+        if (folk.isLeader(entity)) once(player, "leader") { onLeader(player, camp) }
+        else tell(player, if (townOf(camp.id) == null) "camps.traveller-says" else "town.resident-says")
+    }
 
     @EventHandler(ignoreCancelled = true)
     fun leashing(event: PlayerLeashEntityEvent) { if (folk.campOf(event.entity) != null) event.isCancelled = true }

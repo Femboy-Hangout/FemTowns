@@ -9,6 +9,9 @@ interface Money {
     /** The name of the economy, or null when there isn't one. */
     val name: String?
 
+    /** Null when the economy doesn't answer. */
+    fun balance(player: UUID): Long?
+
     fun take(player: UUID, amount: Int): Paid
 
     /** False when it didn't arrive. */

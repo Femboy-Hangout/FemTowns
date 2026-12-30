@@ -8,6 +8,7 @@ data class Settings(
     val bedrockForms: Boolean = true,
     val camps: Camps = Camps(),
     val towns: Towns = Towns(),
+    val claim: Claim = Claim(),
     val smith: Smith = Smith(),
 ) {
     data class Camps(
@@ -22,7 +23,11 @@ data class Settings(
         val playtimeHours: Int = 5,
         val helpers: Int = 3,
         val daysBetweenRenames: Int = 7,
+        val badWords: List<String> = BAD_WORDS,
     )
+
+    /** What a camp costs. */
+    data class Claim(val money: Int = 500, val bread: Int = 16)
 
     data class Smith(
         val prices: RepairPrices = RepairPrices(),
@@ -31,6 +36,7 @@ data class Settings(
 
     companion object {
         const val FILE = "config.yml"
+        private val BAD_WORDS = listOf("nigger", "nigga", "faggot", "tranny", "retard", "rapist", "hitler", "nazi", "cunt")
 
         /** Reads [yaml]. Anything missing or wrong uses its default; wrong values are told to [warn]. */
         fun read(yaml: ConfigurationSection, warn: (String) -> Unit): Settings {
@@ -49,8 +55,16 @@ data class Settings(
                 return default
             }
 
+            fun words(key: String, default: List<String>): List<String> {
+                if (!yaml.contains(key, true)) return default
+                if (yaml.isList(key)) return yaml.getStringList(key)
+                warn("[$FILE] '$key' has to be a list - using the default.")
+                return default
+            }
+
             val camps = Camps()
             val towns = Towns()
+            val claim = Claim()
             val smith = Smith()
             val price = 1..1_000_000
             return Settings(
@@ -66,6 +80,12 @@ data class Settings(
                     playtimeHours = number("towns.playtime-hours", towns.playtimeHours, 0..10_000),
                     helpers = number("towns.helpers", towns.helpers, 0..50),
                     daysBetweenRenames = number("towns.days-between-renames", towns.daysBetweenRenames, 0..365),
+                    badWords = words("towns.bad-words", towns.badWords),
+                ),
+                claim = Claim(
+                    money = number("claim.money", claim.money, 0..1_000_000),
+                    // No more than fits in an inventory.
+                    bread = number("claim.bread", claim.bread, 0..2304),
                 ),
                 smith = Smith(
                     prices = RepairPrices(

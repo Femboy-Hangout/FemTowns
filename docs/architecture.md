@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.3.3)
+## What exists (0.4.0)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -19,7 +19,13 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `camps/CampFolk.kt` | Puts the villagers and horses there, each exactly once |
 | `camps/CampGuard.kt` | Nobody can change a camp or touch its villagers and horses |
 | `camps/CampsCommand.kt`, `camps/CampStaff.kt` | `/camps`, and what staff can do |
-| `lands/CampClaims.kt` | Keeps the land around a camp free in Lands |
+| `lands/CampClaims.kt` | Keeps the land around a camp free in Lands, except for FemTowns itself |
+| `towns/Town.kt`, `towns/TownRegistry.kt` | What a town is, which names are allowed, and the list of them |
+| `towns/Claiming.kt` | Buying and giving up, and what happens when the server stops halfway |
+| `towns/TownAccess.kt` | Lets founders and helpers into the land on every join |
+| `towns/TownActions.kt` | Changes a founder and staff can both make, with all the checks |
+| `towns/TownMenu.kt`, `towns/TownCommand.kt` | The Camp Leader, the Mayor and `/town` |
+| `towns/TownStaff.kt` | Towns in `/femtowns` and the staff menu |
 | `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
 | `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
 | `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java. The chest has the same style as the menus of FemItems |
@@ -32,7 +38,7 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `lands/LandsTowns.kt` | The only class that changes anything in Lands: creating, protecting, giving access to and deleting a town's land |
 | `lands/LandNames.kt` | Names Lands accepts, also from Bedrock names |
 | `lands/TownArea.kt` | Which chunks belong to a town |
-| `lands/LandTest.kt` | `/femtowns landtest`, only for milestone 0. Goes away in milestone 3 |
+| `lands/LandTest.kt` | `/femtowns landtest`, only for `LandsProofIT` |
 
 ## Where new code goes
 
@@ -40,14 +46,12 @@ Packages under `dev.femtowns.plugin`, split by feature like FemItems. The class 
 
 | Package | Milestone | What belongs there |
 | --- | --- | --- |
-| `towns` | 3 | `Town`, `TownService`, `Helpers`, `TownMenu` |
-| `economy` | 3 | `Payments`: take, finish or refund, exactly once, also after a crash |
 | `buildings` | 4 | `Layout`, `BuildingPlacer`, `YardGuard`, `Upgrades` |
 | `residents` | 5 | `Residents`, `ResidentGuard`, `ResidentClicks`, `Trades` |
 | `workers` | 6 | `Worker`, `WorkerStorage`, `WorkerMenu` |
 | `placeholders` | 7 | `TownsExpansion` |
 
-Rules like "how much did this worker make?" (`WorkerStorage`) and "what happens to this payment after a crash?" (`Payments`) take plain values and give an answer, so unit tests can check them without a server.
+Rules like "how much did this worker make?" (`WorkerStorage`) take plain values and give an answer, so unit tests can check them without a server.
 
 Files in `src/main/resources/`: `paper-plugin.yml`, `config.yml`, `messages.yml`, and later `trades.yml`, `workers.yml`, `layouts/<style>.yml`, and `femtowns_datapack/` with the camps and buildings.
 
@@ -90,8 +94,23 @@ A menu is described once as a `Screen` and opened with `Menus.open`, so a featur
 ## Money
 
 - Everything goes through `Money`. The economy is looked up every time, because it can start after FemTowns or be reloaded.
-- `Money.buy` remembers nothing. If the server crashes right in the middle, a repair or its price can get lost. That's fine for a repair, not for buying a camp: that needs `Payments`.
+- `Money.buy` remembers nothing. If the server crashes right in the middle, a repair or its price can get lost. That's fine for a repair, not for buying a camp, see below.
 - FemEconomy doesn't write payments through VaultUnlocked in its transaction log. Its log only has other plugins that write to it themselves.
+
+## Buying a camp
+
+A crash can come at any moment, and FemEconomy can't say afterwards if a payment went through. So `Claiming` saves every step before it does the next one:
+
+1. `CLAIMING` is saved, then the land is made. Nothing is paid.
+2. `PAYING` is saved, then the money and the bread are taken in one tick on the player's thread.
+3. `ACTIVE` is saved. Only now it's a town.
+
+At the next start, `CLAIMING` is undone and `PAYING` is finished: a free camp is better than paying for nothing. Bread is never given back after a crash, because the player's inventory went back in time too. Giving a town up goes `LEAVING`, delete the land, `GONE`, and is also picked up again. Paying for upgrades should work the same way.
+
+- `TownRegistry.reserve` checks everything that can't be true twice (the camp, the name, one town per player, the most on the server) in one go.
+- The database writes to the disk on every commit (`WRITE_DELAY=0`). H2 normally waits up to half a second.
+- `-Dfemtowns.pause-at=<step>` makes `Claiming` wait there for 30 seconds. `TownCrashIT` uses it to kill the server at that point.
+- Lands can lose a land in a crash. `Claiming.remakeLand` makes it again, but needs the founder online, because Lands does.
 
 ## The smith
 

@@ -19,6 +19,9 @@ If a file has a mistake in it, nothing is reloaded and FemTowns keeps using what
 | `towns.playtime-hours` | `5` | Hours someone has to have played before their first claim. `0` turns it off |
 | `towns.helpers` | `3` | Helpers a founder can add |
 | `towns.days-between-renames` | `7` | Days between two name changes of a town |
+| `towns.bad-words` | A short list | Names with one of these in them are refused. Capitals, spaces and digits used as letters don't matter |
+| `claim.money` | `500` | What a camp costs |
+| `claim.bread` | `16` | Bread it costs on top of that |
 | `smith.simple` | `25` | What the smith asks for repairing iron and simpler gear, bows, shields and fishing rods |
 | `smith.diamond` | `100` | Diamond gear, elytras, tridents and maces, and custom gear from FemItems that isn't rare |
 | `smith.netherite` | `250` | Netherite gear |
@@ -29,7 +32,9 @@ The smith's prices are for something that's completely worn out. Half worn costs
 
 How often and where camps appear isn't a setting, see [Camps](camps.md#changing-how-often-or-where-they-appear).
 
-The `towns` settings are read and checked already, but do nothing until towns can be claimed (milestone 3). The smith can only be tried with `/femtowns testsmith` until there are towns.
+The smith can only be tried with `/femtowns testsmith` until towns have one.
+
+The prices of the later stages, which the menus show already, become settings when those stages are built.
 
 ## `messages.yml`
 
@@ -41,6 +46,6 @@ Don't name a text just `yes`, `no`, `on` or `off`: YAML reads those as true and 
 
 ## `database.mv.db`
 
-An H2 database, made on the first start. It has the camps (where they are, who found them) and a log of what staff changed. Don't edit or copy it while the server runs.
+An H2 database, made on the first start. It has the camps (where they are, who found them), the towns with their founders and helpers, and a log of what staff changed. When someone buys a camp it also notes their playtime and balance, without saying who it was, to help set the prices later. Don't edit or copy it while the server runs.
 
 When a new FemTowns version changes how things are saved, it first makes a copy, `database-before-version-<number>.zip`. If FemTowns finds a database from a newer version, it leaves it alone and nothing can be claimed until you update.

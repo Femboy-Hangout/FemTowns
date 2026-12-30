@@ -23,6 +23,13 @@ towns:
   helpers: 3
   # Days between two name changes of a town.
   days-between-renames: 7
+  # Names with one of these in them are refused. Capitals, spaces and digits used as letters don't matter.
+  bad-words: [nigger, nigga, faggot, tranny, retard, rapist, hitler, nazi, cunt]
+
+# What it costs to make a traveller camp your town.
+claim:
+  money: 500
+  bread: 16
 
 # What the smith asks for repairing something that's completely worn out. Half worn costs half.
 smith:

@@ -468,6 +468,16 @@ class FakePlayerClient(
         )
     }
 
+    /** How many items this player carries, from the game itself. A click with the wrong number makes the server send the whole inventory again. */
+    fun countItems(): Int {
+        send(ServerboundContainerClosePacket(0))
+        Thread.sleep(300)
+        val since = slotUpdateCount()
+        send(ServerboundContainerClickPacket(0, -1, -999, ContainerActionType.CLICK_ITEM, ClickItemAction.LEFT_CLICK, null, HashMap<Int, HashedStack>() as Map<Int, HashedStack>))
+        awaitSlotUpdate("their whole inventory", since) { it.containerId == 0 && it.slot == LAST_OWN_SLOT }
+        return slotUpdatesSince(since).filter { it.containerId == 0 }.associate { it.slot to (it.item?.amount ?: 0) }.values.sum()
+    }
+
     /** Shift-clicks [slot] of a container screen (moves the stack to the other inventory). */
     fun shiftClickContainerSlot(screen: OpenedScreen, slot: Int) {
         send(
@@ -583,6 +593,12 @@ class FakePlayerClient(
     fun setSneaking(sneaking: Boolean) {
         send(org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundPlayerInputPacket(
             false, false, false, false, false, sneaking, false))
+    }
+
+    /** Right-clicks the entity, like a Java player talking to a villager. */
+    fun interact(entityId: Int) {
+        send(org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundInteractPacket(
+            entityId, Hand.MAIN_HAND, org.cloudburstmc.math.vector.Vector3d.from(0.0, 1.0, 0.0), false))
     }
 
     /** Left-clicks (attacks) the entity with network id [entityId] using the held item. */
@@ -835,6 +851,8 @@ class FakePlayerClient(
     }
 
     private companion object {
+        /** The offhand, the last of the 46. */
+        const val LAST_OWN_SLOT = 45
         const val MAX_CAPTURED_EVENTS = 512
     }
 }

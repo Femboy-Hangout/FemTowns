@@ -26,7 +26,9 @@ import org.bukkit.entity.Player
  * and only marks words red that don't exist. Bedrock gets the same list through Geyser.
  */
 class StaffCommand(private val plugin: FemTownsPlugin) {
-    fun node(): LiteralCommandNode<CommandSourceStack> = Commands.literal("femtowns")
+    fun node(): LiteralCommandNode<CommandSourceStack> = camps().also { plugin.townStaff?.addTo(it) }.build()
+
+    private fun camps(): LiteralArgumentBuilder<CommandSourceStack> = Commands.literal("femtowns")
         // The permission is off for ops, and the console counts as one; the console may always use it.
         .requires { it.sender is ConsoleCommandSender || it.sender.hasPermission("femtowns.admin") }
         .runs { status(it.source.sender) }
@@ -53,10 +55,11 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
             .runs { camps(it)?.list(it.source.sender, 1) }
             .then(Commands.argument("page", IntegerArgumentType.integer(1))
                 .runs { camps(it)?.list(it.source.sender, IntegerArgumentType.getInteger(it, "page")) }))
-        .then(Commands.literal("info").runs { context -> player(context)?.let { camps(context)?.info(it) } })
+        .then(Commands.literal("info").runs { context -> player(context)?.let { camps(context)?.info(it) } }
+            .also { info -> plugin.townStaff?.let { info.then(it.infoArgument()) } })
         .then(Commands.literal("tp").then(number().runs { context ->
             player(context)?.let { camps(context)?.goTo(it, IntegerArgumentType.getInteger(context, "number")) }
-        }))
+        }).also { tp -> plugin.townStaff?.let { tp.then(it.goArgument()) } })
         .then(Commands.literal("findcamp").runs { context -> player(context)?.let { camps(context)?.findNew(it) } })
         .then(Commands.literal("spawncamp")
             .runs { context -> player(context)?.let { camps(context)?.spawn(it) } }
@@ -64,7 +67,6 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
         .then(Commands.literal("removecamp").then(number()
             .runs { remove(it, confirmed = false) }
             .then(Commands.literal("confirm").runs { remove(it, confirmed = true) })))
-        .build()
 
     /** A camp's number, with the known ones as suggestions. */
     private fun number() = Commands.argument("number", IntegerArgumentType.integer(1)).suggests { _, builder ->
@@ -147,7 +149,9 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
             !camps.works -> Messages.text("admin.camps.no-data-pack")
             else -> camps.counts().let { (known, found) -> Messages.text("admin.camps-work", "known" to known, "found" to found) }
         }))
+        plugin.townStaff?.let { sender.sendMessage(Messages.text("admin.status-towns", "count" to it.count, "most" to plugin.settings.towns.mostOnServer)) }
         sender.sendMessage(Messages.text("admin.commands"))
+        sender.sendMessage(Messages.text("admin.commands-towns"))
     }
 
     /** One of every kind of screen, to try on Java and Bedrock. Goes away once there are real menus (milestone 3). */

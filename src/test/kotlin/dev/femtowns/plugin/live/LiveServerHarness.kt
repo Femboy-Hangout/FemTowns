@@ -33,6 +33,8 @@ class LiveServerHarness(
     private val normalWorld: Boolean = false,
     /** Copied into the plugins folder, under the name in front of it. What was there goes. */
     private val pluginFiles: Map<String, Path> = emptyMap(),
+    /** Starts with a new flat world, for tests that leave buildings behind. */
+    private val freshWorld: Boolean = false,
 ) : AutoCloseable {
 
     val port: Int = pickFreePort()
@@ -53,6 +55,20 @@ class LiveServerHarness(
         stopAndAssertClean()
         launch(timeout)
     }
+
+    /** Kills it without any warning, like a crash or a power cut. */
+    fun crash() {
+        val proc = checkNotNull(process) { "Not running" }
+        proc.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
+        runCatching { stdinWriter?.close() }
+        process = null
+    }
+
+    /** Boots with everything as it was left, for after a [crash]. */
+    fun startAgain(timeout: Duration = Duration.ofSeconds(180)) = launch(timeout)
+
+    /** Extra settings for Java, from the next start on. */
+    var javaOptions: List<String> = emptyList()
 
     private fun prepare() {
         require(Files.isRegularFile(pluginJar)) { "Shaded plugin JAR not found at $pluginJar" }
@@ -81,6 +97,7 @@ class LiveServerHarness(
         deleteRecursively(serverDir.resolve("world").resolve("dimensions").resolve("minecraft").resolve("overworld").resolve("entities"))
 
         if (normalWorld) deleteRecursively(serverDir.resolve(NORMAL_WORLD))
+        if (freshWorld) deleteRecursively(serverDir.resolve("world"))
 
         Files.copy(
             pluginJar,
@@ -132,8 +149,8 @@ class LiveServerHarness(
 
     private fun launch(timeout: Duration) {
         val serverJar = ensureServerJar()
-        // Or the "Done" line of the run before would count for this one.
-        Files.deleteIfExists(latestLog)
+        // Or the "Done" line of the run before would count for this one. It stays readable next to it.
+        if (Files.exists(latestLog)) Files.move(latestLog, latestLog.resolveSibling("before-restart.log"), StandardCopyOption.REPLACE_EXISTING)
         val stdoutLog = serverDir.resolve("live-stdout.log")
         val stderrLog = serverDir.resolve("live-stderr.log")
         Files.deleteIfExists(stdoutLog)
@@ -141,12 +158,7 @@ class LiveServerHarness(
 
         val javaBin = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val pb = ProcessBuilder(
-            javaBin,
-            "-Xms512M",
-            "-Xmx1536M",
-            "-jar",
-            serverJar.toAbsolutePath().toString(),
-            "--nogui",
+            listOf(javaBin, "-Xms512M", "-Xmx1536M") + javaOptions + listOf("-jar", serverJar.toAbsolutePath().toString(), "--nogui"),
         )
             .directory(serverDir.toFile())
             .redirectOutput(stdoutLog.toFile())

@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md) · [Settings](configuration.md) · [Plan](plan.md)
 
-Small traveller camps that appear in new land, like villages do. You can find them, but not buy them yet: that comes with [claiming](plan.md#claiming-milestone-3).
+Small traveller camps that appear in new land, like villages do. Buy one and it's your [town](towns.md).
 
 ## What players see
 
@@ -10,7 +10,8 @@ Small traveller camps that appear in new land, like villages do. You can find th
 - Within 150 blocks, a line above the hotbar: "You smell a campfire to the west". It stops once you've been to that camp.
 - The first player to reach a camp gets a message, and everyone else hears who found one and roughly where.
 - `/camps` opens a menu with the ones that have been found, with a direction and a rounded distance. Press one to get that in chat. The bell turns the messages about new ones off, for you, and so does `/camps mute`.
-- The villagers talk when you click, tap or hit them. They don't trade.
+- The Camp Leader sells the camp when you click, tap or hit them. The others only talk.
+- Once it's bought it's a town, so it's not in `/camps` anymore and you don't smell it.
 
 ## Where they are
 
@@ -25,7 +26,7 @@ Small traveller camps that appear in new land, like villages do. You can find th
 
 The camp and three blocks around it can't be changed by anyone: no breaking, placing, buckets, fire, pistons, explosions or water from outside. The villagers and horses can't be hurt, fed, led away or put in a boat. Staff with `femtowns.admin` can build there in creative.
 
-With Lands, the 5 x 5 chunks around a camp can't be claimed either, because the camp needs them to grow into a town. Building there is still possible.
+With Lands, the 9 x 9 chunks around a camp can't be claimed either: a town needs 5 x 5, and some room around it. Building there is still possible, but on the 5 x 5 you get a warning, because whoever buys the camp gets everything on it.
 
 ## For staff
 
@@ -37,7 +38,7 @@ With Lands, the 5 x 5 chunks around a camp can't be claimed either, because the 
 | `/femtowns tp <number>` | Takes you there |
 | `/femtowns findcamp` | Takes you to a camp in land nobody has been to. Do it again for the next one. It makes the land around that camp, so the world gets a bit bigger |
 | `/femtowns spawncamp` | Puts a camp where you stand. Pick flat ground: unlike in new land, the ground isn't smoothed. On uneven ground it warns you first, and `spawncamp anyway` does it regardless |
-| `/femtowns removecamp <number>` | Takes it off the list, sends its villagers and horses away and ends its protection. The tents stay. Asks for `confirm` first |
+| `/femtowns removecamp <number>` | Takes it off the list, sends its villagers and horses away and ends its protection. The tents stay. Asks for `confirm` first. For a camp that's a town, use `/femtowns remove` |
 
 A camp is known from the moment its land is made, so staff also see the ones nobody has found.
 

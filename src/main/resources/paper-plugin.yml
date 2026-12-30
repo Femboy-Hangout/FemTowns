@@ -34,6 +34,9 @@ permissions:
   femtowns.camps:
     description: Allows /camps.
     default: true
+  femtowns.use:
+    description: Allows /town.
+    default: true
   femtowns.admin:
     description: Allows the /femtowns staff commands.
     default: false

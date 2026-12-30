@@ -23,7 +23,7 @@ One at a time. Each one ends with its [test checklist](testing.md#checklists) pa
 | 0 | 0.1 | Lands proof | All ten checks pass on the Lands version the SMP runs (9.8.1) | ✅ |
 | 1 | 0.2 | Groundwork: settings, texts, database, menus with Bedrock forms, CI | Loads cleanly on Paper 26.4.1 and Folia 26.3; a test menu opens on Java and Bedrock | 🔨 built, needs a Bedrock player |
 | 2 | 0.3 | Camps | New land has camps in good spots, not too many, and exploring doesn't get slower | 🔨 built, needs trying by hand |
-| 3 | 0.4 | Claiming | You can buy a camp, and no crash or double click ever loses money or a town | ⬜ |
+| 3 | 0.4 | Claiming | You can buy a camp, and no crash or double click ever loses money or a town | 🔨 built, needs trying by hand |
 | 4 | 0.5 | Upgrades, up to Homestead | An upgrade never touches a yard | ⬜ |
 | 5 | 0.6 | Residents and trades | No duplicate or missing villagers after restarts and chunk reloads | ⬜ |
 | 6 | 0.7 | Workers | Items can't be duplicated or lost | ⬜ |
@@ -38,12 +38,12 @@ Bedrock forms are part of milestone 1, before any feature needs a menu, so nothi
 
 Built, see [Camps](camps.md) for how they work. Camps are found by exploring, can't be damaged, and their land can't be claimed with Lands.
 
-Still to come with claiming:
-
 - **C8 Server limit.** At most 40 towns. When it's full, camps can't be claimed until a town is given up.
 - **C9 The name.** Lands has its own camps, so texts say "travellers" or "traveller camp". Once it's paid for, it's always called a town.
 
 ### Claiming (milestone 3)
+
+Built, see [Towns](towns.md).
 
 - **T1 The offer.** Right-click (or tap) the camp leader to see the price and what you get. If there's no room to grow into a town, the leader says so before you pay.
 - **T2 Paying.** Everything is checked again, then it's all or nothing. If the server stops halfway, the next start finishes or refunds it.
@@ -59,14 +59,14 @@ Still to come with claiming:
 | --- | --- | --- | --- | --- |
 | 1 | Founding Camp | Tents, campfire, hitching post | Basic trades | 3 |
 | 2 | Homestead | First houses, well, small farm | First specialist, first worker, one yard | 5 |
-| 3 | Township | Smithy, stable, market stalls | Better trades, horse trader, second worker, second yard | 8 |
-| 4 | Market Town | Town hall, walls, guards | Rare trades, third worker, a perk | 12 |
+| 3 | Township | Smithy, stable, market stalls | Smith, horse trader, explorer, second worker, second yard | 8 |
+| 4 | Market Town | Town hall, walls, guards | Rare trades, all five workers, cheaper repairs | 12 |
 
 Lands uses Settlement, Hamlet, Village, Town, Borough and City for its own levels, so no stage has one of those names.
 
 - **U1 Handing in materials** a bit at a time, with a progress bar. Money is only taken at the final confirm.
 - **U2 Building.** Buildings appear one at a time, spread out so the server doesn't lag.
-- **U3 Yards.** The only place founders and helpers can build. Upgrades never touch them.
+- **U3 Yards.** 16 x 16 blocks, the only place founders and helpers can build. Upgrades never touch them.
 - **U4 Buildings as files.** `.nbt` files made in game with structure blocks, so builders don't need code. The game's own buildings are used first, see [Decided](#decided).
 
 ### Residents and trades (milestone 5)
@@ -82,7 +82,7 @@ Lands uses Settlement, Hamlet, Village, Town, Borough and City for its own level
 
 - **W1 What they do.** A worker slowly fills a storage and stops when it's full, after three days. Click them to see and take what's there.
 - **W2 Counting time.** What a worker made is worked out when you look, from the time since the last visit. Nothing runs in the background and a restart loses nothing.
-- **W3 Picking them.** One worker at Homestead, two at Township, three at Market Town. The founder chooses which, but only one of each kind.
+- **W3 Picking them.** One worker at Homestead, two at Township, all five at Market Town. The founder chooses which, but only one of each kind.
 - **W4 `workers.yml`** sets what they make, how much per day, from which stage, and how they look.
 - **W5 Dead workers** make nothing until they're back.
 - **W6 Their pay** is the town's weekly upkeep, so they don't need food. If the upkeep isn't paid, they stop.
@@ -123,25 +123,25 @@ All under `/femtowns`, with the permission `femtowns.admin`, which is off by def
 | --- | --- | --- |
 | *(nothing)* | Version, and whether Lands, Bedrock forms and the database work | ✅ 1 |
 | `reload` | Reads the settings and texts again | ✅ 1 |
-| `menu` | The staff menu, with the camps. Towns come in 3 | ✅ 2 |
+| `menu` | The staff menu, with the camps and the towns | ✅ 2 |
 | `camps [page]` | Every known camp: number, place, found or not | ✅ 2 |
-| `info` | About the camp you're standing in. Towns come in 3 | ✅ 2 |
-| `tp <camp>` | Takes you there. Towns come in 3 | ✅ 2 |
+| `info` | About the camp you're standing in | ✅ 2 |
+| `tp <camp>` | Takes you there. Also with a town | ✅ 2 |
 | `findcamp` | Takes you to a camp in land nobody has been to | ✅ 2 |
 | `testsmith [market]` | Tries the smith, for real money, until there are towns | ✅ 5 |
 | `spawncamp` | Puts a camp where you stand, for events and testing | ✅ 2 |
 | `removecamp <camp>` | Takes an unclaimed camp off the list and removes its villagers and horses | ✅ 2 |
-| `list [page]` | Every town: founder, stage, place, when the founder was last online | 3 |
-| `info <town>` | Founder, helpers, stage, land, payments and handed-in items | 3 |
-| `allow <player>` | Lets someone claim without the playtime or the 7 days | 3 |
-| `transfer <town> <player>` | Gives a town to someone else | 3 |
-| `rename <town> <name>` | Changes a bad name, without the weekly wait | 3 |
-| `helper <town> add\|remove <player>` | Changes the helpers | 3 |
-| `remove <town>` | Deletes a town and frees its land | 3 |
-| `repair <town>` | Gives access again and puts missing villagers back | 3, villagers in 5 |
+| `list [page]` | Every town: founder, stage, place, when the founder was last online | ✅ 3 |
+| `info <town>` | Founder, helpers, stage, land, payments and handed-in items | ✅ 3 |
+| `allow <player>` | Lets someone claim without the playtime or the 7 days | ✅ 3 |
+| `transfer <town> <player>` | Gives a town to someone else | ✅ 3 |
+| `rename <town> <name>` | Changes a bad name, without the weekly wait | ✅ 3 |
+| `helper <town> add\|remove <player>` | Changes the helpers | ✅ 3 |
+| `remove <town>` | Deletes a town and frees its land | ✅ 3 |
+| `repair <town>` | Gives access again and puts missing villagers back | ✅ 3 |
 | `setstage <town> <stage>` | Moves a town to a stage, without paying | 4 |
 
-- `/femtowns menu` opens the **staff menu** (camps now, towns in milestone 3): pick a camp or town from a list, then go there, look at it or change it. The commands do the same, and the console only has those.
+- `/femtowns menu` opens the **staff menu** (camps and towns): pick a camp or town from a list, then go there, look at it or change it. The commands do the same, and the console only has those.
 - They work from the console too, except the ones that need a place to stand.
 - They work on Bedrock: nothing has to be clicked in chat, and long lists have pages.
 - `removecamp`, `remove`, `transfer` and `setstage` first say what will happen, and only do it when repeated with `confirm`. In the menu that's a yes or no question.
@@ -155,8 +155,8 @@ All in the config, and still to be tuned.
 | --- | --- | --- |
 | Claim a camp | 500 | 16 bread |
 | To Homestead | 2,500 | 256 logs, 128 cobblestone |
-| To Township | 10,000 | 512 logs, 256 stone bricks, 64 iron |
-| To Market Town | 35,000 | 512 stone bricks, 128 iron, 32 diamonds, maybe a boss material |
+| To Township | 7,500 | 512 logs, 256 stone bricks, 64 iron |
+| To Market Town | 20,000 | 512 stone bricks, 128 iron, 32 diamonds |
 
 Towns take money out of the economy and never pay any. No trade may cost less than the shop pays for the item.
 
@@ -179,7 +179,6 @@ Towns take money out of the economy and never pay any. No trade may cost less th
 | Question | Needed before | Suggestion |
 | --- | --- | --- |
 | How does the SMP's villager reroll skip town villagers? | Milestone 5 | A tag it can check |
-| What's the Market Town perk? | Milestone 7 | None yet |
 
 ## Later, not now
 

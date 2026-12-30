@@ -110,9 +110,12 @@ class CampsIT {
         assertTrue(staff.isBlock(fx, fy, fz, "campfire"))
         chat = visitor.chatCount()
         val health = visitor.damageHistory(leader.id)
+        val shown = visitor.openedScreenCount()
         repeat(3) { visitor.attack(leader.id) }
         Thread.sleep(2000)
-        assertEquals(1, visitor.chatSince(chat).count { ":" in it && "travellers" !in it }, "${visitor.chatSince(chat)}")
+        // The leader opens a menu, the other two say something. Whichever this is, it answers once.
+        val answers = visitor.openedScreensSince(shown).onEach(visitor::closeContainer).map { it.title } + visitor.chatSince(chat).filter { ":" in it && "travellers" !in it }
+        assertEquals(1, answers.size, "$answers")
         assertEquals(health, visitor.damageHistory(leader.id))
         run("execute in minecraft:overworld positioned $fx ${fy + 1} $fz run summon minecraft:tnt ~2 ~ ~", 6000)
         assertTrue(staff.isBlock(fx, fy, fz, "campfire") && staff.isBlock(fx, fy - 1, fz, "hay_block"))

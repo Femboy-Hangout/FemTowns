@@ -24,9 +24,10 @@ class Database(private val folder: File, private val upgrades: List<List<String>
         folder.mkdirs()
         try {
             // The driver is used directly, not through DriverManager, so another plugin's H2 can't get in the way.
-            // DB_CLOSE_ON_EXIT=FALSE: close() does it, after the last job.
+            // DB_CLOSE_ON_EXIT=FALSE: close() does it, after the last job. WRITE_DELAY=0: what's committed is on the disk, also if the
+            // server crashes right after. Otherwise H2 waits up to half a second, and a payment could be forgotten.
             connection = org.h2.Driver().connect(
-                "jdbc:h2:file:${File(folder, "database").absolutePath};DB_CLOSE_ON_EXIT=FALSE",
+                "jdbc:h2:file:${File(folder, "database").absolutePath};DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0",
                 Properties().apply { put("user", "sa"); put("password", "") },
             ) ?: error("H2 refused the database")
             try {
@@ -103,6 +104,25 @@ class Database(private val folder: File, private val upgrades: List<List<String>
                 )
                 """,
                 "CREATE TABLE IF NOT EXISTS ft_staff_log (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at BIGINT NOT NULL, who VARCHAR(64) NOT NULL, what VARCHAR(500) NOT NULL)",
+            ),
+            // 0.4.0: towns. x and z are the campfire, state is Town.State. A town that's given up stays, as GONE.
+            listOf(
+                """
+                CREATE TABLE IF NOT EXISTS ft_towns (
+                    id INT PRIMARY KEY, camp INT NOT NULL, world UUID NOT NULL, x INT NOT NULL, z INT NOT NULL,
+                    founder UUID NOT NULL, founder_name VARCHAR(64) NOT NULL, name VARCHAR(64) NOT NULL,
+                    land_name VARCHAR(64) NOT NULL, land VARCHAR(64), state VARCHAR(16) NOT NULL, stage INT NOT NULL,
+                    paid INT NOT NULL, claimed_at BIGINT NOT NULL, renamed_at BIGINT, seen_at BIGINT NOT NULL
+                )
+                """,
+                """
+                CREATE TABLE IF NOT EXISTS ft_helpers (
+                    town INT NOT NULL, player UUID NOT NULL, name VARCHAR(64) NOT NULL, accepted BOOLEAN NOT NULL, at INT NOT NULL,
+                    PRIMARY KEY (town, player)
+                )
+                """,
+                "CREATE TABLE IF NOT EXISTS ft_players (player UUID PRIMARY KEY, left_at BIGINT, allowed BOOLEAN DEFAULT FALSE NOT NULL)",
+                "CREATE TABLE IF NOT EXISTS ft_stats (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at BIGINT NOT NULL, what VARCHAR(32) NOT NULL, playtime_hours INT NOT NULL, balance BIGINT NOT NULL, price INT NOT NULL)",
             ),
         )
     }

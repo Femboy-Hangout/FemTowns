@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 class MoneyTest {
     private class Wallet(var balance: Int, val works: Boolean = true, val canRefund: Boolean = true) : Money {
         override val name = "Wallet"
+        override fun balance(player: UUID) = balance.toLong()
         override fun take(player: UUID, amount: Int) = when {
             !works -> Money.Paid.NOT_WORKING
             balance < amount -> Money.Paid.TOO_LITTLE

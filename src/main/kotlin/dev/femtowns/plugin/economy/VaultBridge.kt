@@ -13,6 +13,8 @@ internal object VaultBridge {
 
     fun name(server: Server): String? = economy(server)?.name
 
+    fun balance(plugin: Plugin, player: UUID): Long? = economy(plugin.server)?.balance(plugin.name, player)?.toLong()
+
     fun take(plugin: Plugin, player: UUID, amount: Int): Money.Paid {
         val economy = economy(plugin.server) ?: return Money.Paid.NOT_WORKING
         val price = BigDecimal(amount)

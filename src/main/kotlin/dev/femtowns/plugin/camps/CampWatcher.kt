@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.floor
 
 /** Notes new camps, and looks every two seconds whether a player is near one. */
-class CampWatcher(private val plugin: FemTownsPlugin, private val camps: CampRegistry, private val folk: CampFolk) : Listener {
+class CampWatcher(private val plugin: FemTownsPlugin, private val camps: CampRegistry, private val folk: CampFolk, private val isTown: (Int) -> Boolean) : Listener {
     private class Nose { var lastSmell = 0L; val visited = HashSet<Int>() }
 
     private val noses = ConcurrentHashMap<UUID, Nose>()
@@ -80,10 +80,13 @@ class CampWatcher(private val plugin: FemTownsPlugin, private val camps: CampReg
         // Not from a cave far below it.
         if (camp.y != null && at.y < camp.y - 24) return
         if (distance <= FOUND_FROM) {
-            nose.visited += camp.id
+            val first = nose.visited.add(camp.id)
             if (camps.found(camp.id, player.uniqueId)) announce(player, camp)
+            else if (first && !isTown(camp.id)) player.sendMessage(Messages.chat("camps.arrived"))
             return
         }
+        // A town isn't something to look for.
+        if (isTown(camp.id)) return
         val now = System.currentTimeMillis()
         if (distance > plugin.settings.camps.smellDistance || camp.id in nose.visited || now - nose.lastSmell < SMELL_EVERY) return
         nose.lastSmell = now
@@ -92,6 +95,7 @@ class CampWatcher(private val plugin: FemTownsPlugin, private val camps: CampReg
 
     private fun announce(finder: Player, camp: Camp) {
         finder.sendMessage(Messages.chat("camps.you-found"))
+        finder.sendMessage(Messages.chat("camps.arrived"))
         if (!plugin.settings.camps.announceFound) return
         val spawn = finder.world.spawnLocation
         val message = Messages.chat("camps.found", "player" to finder.name, "direction" to direction(camp.x - spawn.x, camp.z - spawn.z))

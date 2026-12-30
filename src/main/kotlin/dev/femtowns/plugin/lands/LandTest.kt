@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Level
 
-/** Milestone 0 only: `/femtowns landtest` proves the Lands idea on a test server. Thrown away afterwards. */
+/** `/femtowns landtest` proves the Lands idea on a test server, for `LandsProofIT`. Has nothing to do with real towns. */
 class LandTest(private val plugin: Plugin, private val towns: LandsTowns) : Listener {
     private data class TestTown(val land: String, val world: String, val centre: ChunkPos)
 
@@ -98,7 +98,7 @@ class LandTest(private val plugin: Plugin, private val towns: LandsTowns) : List
         val town = byFounder[player.uniqueId] ?: return
         val tries = AtomicInteger()
         player.scheduler.runAtFixedRate(plugin, { task ->
-            val done = runCatching { towns.giveAccess(player, ULID.fromString(town.land)) }
+            val done = runCatching { towns.giveAccess(player, ULID.fromString(town.land), build = true) }
                 .onFailure { plugin.logger.log(Level.WARNING, "Couldn't give ${player.name} access to their town", it) }
                 .getOrDefault(false)
             if (done) {

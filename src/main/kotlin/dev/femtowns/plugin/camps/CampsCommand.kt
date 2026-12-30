@@ -15,7 +15,7 @@ import org.bukkit.entity.Player
 import java.util.Locale
 
 /** `/camps`: a menu with the camps someone has found, with a rough direction. `/camps mute` turns the messages about new ones off. */
-class CampsCommand(private val camps: CampRegistry, private val watcher: CampWatcher, private val menus: Menus) {
+class CampsCommand(private val camps: CampRegistry, private val watcher: CampWatcher, private val menus: Menus, private val isTown: (Int) -> Boolean) {
     fun node(): LiteralCommandNode<CommandSourceStack> = Commands.literal("camps")
         .requires { it.sender is Player && it.sender.hasPermission("femtowns.camps") }
         .executes { menu(it.source.sender as Player); Command.SINGLE_SUCCESS }
@@ -29,7 +29,7 @@ class CampsCommand(private val camps: CampRegistry, private val watcher: CampWat
     private fun menu(player: Player, page: Int = 0) {
         if (player.world.environment != World.Environment.NORMAL) return player.sendMessage(Messages.chat("camps.wrong-world"))
         val at = player.location
-        val found = camps.inWorld(player.world.uid).filter { it.foundBy != null }.sortedBy { it.distance(at.x, at.z) }
+        val found = camps.inWorld(player.world.uid).filter { it.foundBy != null && !isTown(it.id) }.sortedBy { it.distance(at.x, at.z) }
         val pages = ((found.size + Choices.MOST - 1) / Choices.MOST).coerceAtLeast(1)
         val shown = page.coerceIn(0, pages - 1)
         val muted = watcher.isMuted(player)

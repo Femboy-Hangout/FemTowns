@@ -21,7 +21,7 @@ import kotlin.random.Random
  * The villagers and horses of a camp. They aren't part of the generated camp: they're put there when a player gets
  * close, and from then on every visit checks that each of them is there exactly once.
  */
-class CampFolk(private val plugin: Plugin, private val camps: CampRegistry) {
+class CampFolk(private val plugin: Plugin, private val camps: CampRegistry, private val isTown: (Int) -> Boolean) {
     private val campKey = NamespacedKey(plugin, "camp")
     private val roleKey = NamespacedKey(plugin, "role")
     private val nextCheck = ConcurrentHashMap<Int, Long>()
@@ -38,6 +38,14 @@ class CampFolk(private val plugin: Plugin, private val camps: CampRegistry) {
         nextCheck.compute(camp.id) { _, at -> if (at == null || now >= at) { due = true; now + CHECK_EVERY } else at }
         if (due) plugin.server.regionScheduler.run(plugin, world, camp.x shr 4, camp.z shr 4) { _ -> settle(camp.id, world) }
     }
+
+    /** Without waiting: the camp just became a town, or a camp again. */
+    fun visitNow(camp: Camp, world: World) {
+        nextCheck.remove(camp.id)
+        visit(camp, world)
+    }
+
+    private fun leaderName(camp: Int) = Messages.text(if (isTown(camp)) "town.mayor-name" else "camps.leader-name")
 
     /** On the camp's region. Does nothing until all of its chunks and their entities are loaded, or it would make doubles. */
     private fun settle(id: Int, world: World) {
@@ -60,6 +68,7 @@ class CampFolk(private val plugin: Plugin, private val camps: CampRegistry) {
             // Face the fire.
             spot.direction = org.bukkit.util.Vector(-dx.toDouble(), 0.0, -dz.toDouble())
             keep(present[role], spot) { villager(world, spot, id, role) }
+            if (role == LEADER) present[role]?.let { leader -> leaderName(id).let { if (leader.customName() != it) leader.customName(it) } }
         }
         // The same camp always has the same number of horses.
         val horses = Random(camp.x * 31L + camp.z).nextInt(MOST_HORSES + 1)
@@ -83,7 +92,7 @@ class CampFolk(private val plugin: Plugin, private val camps: CampRegistry) {
             villager.setAdult()
             villager.ageLock = true
             if (role == LEADER) {
-                villager.customName(Messages.text("camps.leader-name"))
+                villager.customName(leaderName(camp))
                 villager.isCustomNameVisible = true
             }
         }

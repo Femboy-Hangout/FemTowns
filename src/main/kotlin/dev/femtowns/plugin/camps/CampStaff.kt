@@ -39,8 +39,12 @@ class CampStaff(private val plugin: FemTownsPlugin, private val camps: CampRegis
 
     private fun describe(key: String, camp: Camp) = Messages.text(
         key, "number" to camp.id, "x" to camp.x, "z" to camp.z, "world" to (world(camp)?.name ?: "?"),
-        "found" to Messages.text(if (camp.foundBy != null) "admin.camps.is-found" else "admin.camps.not-found"),
+        "found" to (plugin.towns?.atCamp(camp.id)?.let { Messages.text("admin.camps.a-town", "town" to it.name) }
+            ?: Messages.text(if (camp.foundBy != null) "admin.camps.is-found" else "admin.camps.not-found")),
     )
+
+    /** Puts back who's missing. */
+    fun visit(id: Int) { camps.get(id)?.let { camp -> world(camp)?.let { folk.visitNow(camp, it) } } }
 
     fun list(sender: CommandSender, page: Int) {
         val all = plugin.server.worlds.flatMap { camps.inWorld(it.uid) }
@@ -138,6 +142,7 @@ class CampStaff(private val plugin: FemTownsPlugin, private val camps: CampRegis
 
     fun remove(sender: CommandSender, id: Int, confirmed: Boolean) {
         val camp = find(sender, id) ?: return
+        plugin.towns?.atCamp(id)?.let { return sender.sendMessage(Messages.chat("admin.camps.is-town", "number" to id, "town" to it.name)) }
         if (!confirmed) return sender.sendMessage(Messages.chat("admin.camps.remove-ask", "number" to id))
         if (!camps.remove(id)) return
         world(camp)?.let { folk.sendAway(camp, it) }
@@ -179,6 +184,7 @@ class CampStaff(private val plugin: FemTownsPlugin, private val camps: CampRegis
                 Button(describe("admin.camps.menu-camp", camp), icon(camp), describe("admin.camps.menu-camp-hint", camp), details(player, camp)) { one(player, camp.id, shown) }
             },
             tools = listOf(
+                Button(Messages.text("admin.towns.menu-button"), Material.BELL, Messages.text("admin.towns.menu-button-hint", "count" to (plugin.townStaff?.count ?: 0))) { plugin.townStaff?.menu(player) },
                 Button(Messages.text("admin.camps.find-button"), Material.SPYGLASS, Messages.text("admin.camps.find-hint")) { findNew(player) },
                 Button(Messages.text("admin.camps.spawn-button"), Material.OAK_SAPLING, Messages.text("admin.camps.spawn-hint")) { spawn(player) },
             ),

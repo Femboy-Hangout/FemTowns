@@ -39,10 +39,13 @@ camps:
   found: "<color:#c084fc><player> found a traveller camp in the <direction>!</color> <color:#a1a1aa>/camps shows them all.</color>"
   # Over the camp leader's head. A changed name is used for new camps.
   leader-name: "<color:#c084fc>Camp Leader</color>"
+  # When someone walks into a camp that's still for sale.
+  arrived: "<color:#a1a1aa>You can make it your own town. Talk to the</color> <color:#c084fc>Camp Leader</color> <color:#a1a1aa>next to the fire.</color>"
   # What they say when someone clicks them.
-  leader-says: "<color:#c084fc>Camp Leader:</color> We're only passing through, but it's nice here. Maybe we'll settle down one day."
   traveller-says: "<color:#c084fc>Traveller:</color> Come and warm up by the fire. Our leader does the talking."
   protected: "<color:#ff6b81>This belongs to the travellers.</color>"
+  # Once every ten minutes, while building on the land a camp needs to become a town.
+  build-warning: "<color:#ff6b81>Careful, this land belongs to the camp next to you.</color> <color:#a1a1aa>Whoever makes the camp their town gets everything on it.</color>"
   no-claim: "<color:#ff6b81>There's a traveller camp here, so this land can't be claimed.</color>"
   # The /camps menu. <count>
   menu-title: "FemTowns • Camps"
@@ -66,6 +69,201 @@ camps:
   wrong-world: "<color:#ff6b81>Traveller camps are only in the overworld.</color>"
   muted: "<color:#a1a1aa>You won't hear about newly found camps anymore. /camps mute turns it back on.</color>"
   unmuted: "<color:#7ee8a2>You'll hear about newly found camps again.</color>"
+
+# Talking to the camp leader, and making the camp your town.
+claim:
+  title: "FemTowns • Traveller camp"
+  hello: "<white>We'd love to settle down here, if someone looks after us.</white>"
+  # <cost>
+  hello-2: "<gray>Make this camp your own town for</gray> <white><cost></white><gray>.</gray>"
+  # <price>, <bread>
+  cost: "<price> and <bread> bread"
+  what-button: "What is this?"
+  what-hint: "How towns work, in short"
+  what-1: "<white>This is a traveller camp. Pay for it, and it's your town.</white>"
+  what-2: "<gray>The land around it, 5 x 5 chunks, is protected. It doesn't use up your own land in Lands.</gray>"
+  what-3: "<gray>Later you can grow it in three more steps, with houses, villagers, workers and yards to build in.</gray>"
+  what-4: "<gray>You can have one town. Type</gray> <white>/town</white> <gray>to open it from anywhere.</gray>"
+  get-button: "What do I get?"
+  get-hint: "What every stage costs and gives you"
+  buy-button: "Buy this camp"
+  buy-title: "Buy this camp"
+  ready: "<color:#7ee8a2>You have everything. Pick a name for your town.</color>"
+  not-ready: "<color:#ff6b81>You don't have everything yet.</color>"
+  # <what>: one of the three below.
+  enough: "<color:#7ee8a2>✔ <what></color>"
+  missing: "<color:#ff6b81>✘ <what></color>"
+  need-money: "<price>"
+  need-bread: "<bread> bread"
+  need-hours: "<hours> hours played"
+  # <have>
+  have: "You have <have>"
+  # <hours>
+  have-hours: "You've played <hours>"
+  name-button: "Pick a name"
+  name-hint: "You see the price once more before you pay"
+  cant-now: "<color:#ff6b81>You can't buy this camp right now.</color>"
+  sure-title: "Buy this camp?"
+  # <town>
+  sure: "<white>Make this camp your town, called <town>?</white>"
+  sure-cost: "<gray>You pay</gray> <white><cost></white><gray>.</gray>"
+  sure-land: "<gray>Everything on the 5 x 5 chunks around the fire belongs to the town.</gray>"
+  sure-build: "<gray>You can't build there yet. That comes with the yards, later.</gray>"
+  sure-refund: "<gray>If you give it up you don't get your money back.</gray>"
+  sure-yes: "Yes, pay <price>"
+  sure-no: "No, not now"
+  nothing-paid: "<color:#a1a1aa>You didn't buy it, and nothing was paid.</color>"
+  busy: "<color:#a1a1aa>One moment, they're unpacking...</color>"
+  # <town>
+  done: "<color:#7ee8a2><town> is yours now!</color>"
+  next-1: "<color:#a1a1aa>Type</color> <white>/town</white> <color:#a1a1aa>to open it from anywhere, or talk to the Mayor.</color>"
+  next-2: "<color:#a1a1aa>You can invite helpers there. Building and growing it come later.</color>"
+  # <why>: one of the texts below it.
+  cant: "<color:#ff6b81>You can't buy this camp:</color> <why>"
+  taken: "<gray>It isn't for sale anymore.</gray>"
+  no-economy: "<gray>Paying doesn't work right now. Tell staff.</gray>"
+  no-lands: "<gray>Protecting land doesn't work right now. Tell staff.</gray>"
+  has-town: "<gray>You already have a town.</gray>"
+  # <most>
+  server-full: "<gray>There are <most> towns already, and that's the most this server can have.</gray>"
+  # <days>
+  wait: "<gray>You gave up a town not long ago. You can buy a camp again in <days> day(s).</gray>"
+  no-room: "<gray>Someone's land is too close, so there's no room for a town here.</gray>"
+  taken-now: "<color:#ff6b81>Someone else is buying this camp right now.</color>"
+  not-enough: "<color:#ff6b81>You don't have everything it costs anymore, so nothing was paid.</color>"
+  price-changed: "<color:#ff6b81>The price just changed, so nothing was paid. Have another look.</color>"
+  failed: "<color:#ff6b81>That didn't work, and nothing was paid. Tell staff if it keeps happening.</color>"
+
+# The four stages of a town. The last three can't be reached yet.
+stage:
+  title: "FemTowns • The four stages"
+  heading: "<white>A town grows in four steps.</white>"
+  heading-2: "<gray>Look at one to see what it costs and gives you.</gray>"
+  # <stage>
+  yours: "<stage> (your town)"
+  # <cost>
+  costs: "<gray>Costs:</gray> <white><cost></white>"
+  # <price>
+  money-and-materials: "<price> and building materials"
+  upkeep: "<gray>Upkeep: <price> a week</gray>"
+  no-upkeep: "<gray>No upkeep</gray>"
+  later: "<yellow>Coming later</yellow>"
+  camp:
+    name: "1. Founding Camp"
+    land: "<color:#7ee8a2>Your own protected land, and helpers</color>"
+    folk: "<gray>Coming later: an innkeeper and a trader</gray>"
+  homestead:
+    name: "2. Homestead"
+    yard: "<color:#7ee8a2>A yard of 16 x 16 blocks to build in</color>"
+    worker: "<color:#7ee8a2>A worker who makes things while you're away</color>"
+  township:
+    name: "3. Township"
+    yard: "<color:#7ee8a2>A second yard and a second worker</color>"
+    folk: "<color:#7ee8a2>A smith, a horse seller and an explorer</color>"
+  market-town:
+    name: "4. Market Town"
+    workers: "<color:#7ee8a2>All five workers</color>"
+    trader: "<color:#7ee8a2>Rare things at the trader, cheaper repairs</color>"
+
+# A town that belongs to someone, and /town.
+town:
+  # Over the leader's head once the camp is a town.
+  mayor-name: "<color:#c084fc>Mayor</color>"
+  # To visitors. <town>, <player> (the founder)
+  mayor-says: "<color:#c084fc>Mayor:</color> Welcome to <town>! <player> looks after us here."
+  resident-says: "<color:#c084fc>Resident:</color> We're staying! The Mayor can tell you more."
+  no-building: "<gray>Nobody can build in a town yet. That comes later, with the yards.</gray>"
+  heading: "<bold><color:#c084fc><town></color></bold>"
+  # <stage>
+  stage: "<gray>Stage:</gray> <white><stage></white>"
+  # <player>
+  founder: "<gray>Founder:</gray> <white><player></white>"
+  place: "<gray>Place:</gray> <white><x>, <z></white>"
+  none-title: "You don't have a town"
+  none-1: "<white>You don't have a town yet. Here's how to get one:</white>"
+  none-2: "<gray>1. Find a traveller camp out in new land. /camps shows the ones that were found.</gray>"
+  none-3: "<gray>2. Talk to the Camp Leader next to the fire.</gray>"
+  list-title: "FemTowns • Towns"
+  list-heading: "<white>Which one?</white>"
+  you-founded: "Your town"
+  you-help: "You help <player>"
+  stages-button: "The four stages"
+  stages-hint: "What your town has and what comes next"
+  helpers-button: "Helpers"
+  # <count>, <most>
+  helpers-hint: "<count> of <most>"
+  rename-button: "Change the name"
+  # <days>
+  rename-hint: "Once every <days> days"
+  leave-button: "<color:#ff6b81>Give up this town</color>"
+  leave-hint: "Asks you twice"
+  leave-title: "Give up <town>?"
+  leave-text: "<white>It becomes a traveller camp again, and anyone can buy it.</white>"
+  leave-text-2: "<color:#ff6b81>You don't get anything back, and everything on its land stays behind.</color>"
+  # <days>
+  leave-text-3: "<gray>You can't buy another camp for <days> days.</gray>"
+  leave-yes: "<color:#ff6b81>Give it up</color>"
+  leave-no: "<color:#7ee8a2>Keep it</color>"
+  leave-really: "Are you really sure?"
+  leave-last: "<color:#ff6b81>This can't be undone. <town> won't be yours anymore.</color>"
+  leave-really-yes: "<color:#ff6b81>Yes, really</color>"
+  kept: "<color:#7ee8a2><town> is still yours.</color>"
+  left: "<color:#a1a1aa><town> is a traveller camp again.</color>"
+  gone: "<color:#ff6b81>That's not your town anymore.</color>"
+  failed: "<color:#ff6b81>That didn't work. Tell staff if it keeps happening.</color>"
+  not-founder: "<color:#ff6b81>You don't have a town of your own. Type /town to see how to get one.</color>"
+  not-online: "<color:#ff6b81><player> isn't online.</color>"
+  pick-player: "<white>Who?</white>"
+  nobody-online: "<gray>There's nobody online you can pick.</gray>"
+  # When staff give a town to someone.
+  yours-now: "<color:#7ee8a2><town> is your town now. Type /town to open it.</color>"
+  given-away: "<color:#a1a1aa>Staff gave <town> to <player>.</color>"
+  name:
+    title: "Name your town"
+    label: "Town name"
+    # <shortest>, <longest>
+    rules: "<gray><shortest> to <longest> characters: letters, digits, spaces, ' and -</gray>"
+    length: "<color:#ff6b81>That has to be <shortest> to <longest> characters.</color>"
+    characters: "<color:#ff6b81>Only letters, digits, spaces, ' and - please, and start with a letter or digit.</color>"
+    refused: "<color:#ff6b81>That name isn't allowed here. Pick another one.</color>"
+    taken: "<color:#ff6b81>There's already a town with that name.</color>"
+    # <why>: one of the above.
+    problem: "<why>"
+    same: "<color:#a1a1aa>That's what it's called already.</color>"
+    # <days>
+    wait: "<color:#ff6b81>You can change the name again in <days> day(s).</color>"
+    changed: "<color:#7ee8a2>The town is called <town> now.</color>"
+  helper:
+    can: "<gray>Helpers can use the town, and build in its yards once there are any.</gray>"
+    is-one: "Helper"
+    waiting: "Hasn't answered yet"
+    add-button: "Invite someone"
+    add-hint: "They have to be online"
+    # <player>
+    asked: "<color:#7ee8a2>You asked <player> to help. They have to accept first.</color>"
+    # <player>, <town>
+    invited: "<color:#c084fc><player></color> wants you to help in <color:#c084fc><town></color>. Type <white>/town</white> to answer."
+    invite-button: "Invite: <town>"
+    invite-hint: "From <player>"
+    invite-text: "<white><player> wants you to help in <town>.</white>"
+    accept: "Accept"
+    decline: "No thanks"
+    no-invite: "<color:#ff6b81>That invite is gone.</color>"
+    joined: "<color:#7ee8a2>You help in <town> now. Type /town to open it.</color>"
+    accepted: "<color:#7ee8a2><player> helps in your town now.</color>"
+    already: "<color:#a1a1aa><player> is a helper already, or was asked.</color>"
+    is-founder: "<color:#a1a1aa><player> is the founder.</color>"
+    # <most>
+    full: "<color:#ff6b81>A town can have <most> helpers.</color>"
+    not-one: "<color:#ff6b81>That's not a helper of this town.</color>"
+    remove-title: "Remove <player>?"
+    remove-yes: "Remove"
+    removed: "<color:#a1a1aa><player> isn't a helper anymore.</color>"
+    stop-button: "Stop helping"
+    stop-hint: "You can only come back with a new invite"
+    stop-title: "Stop helping in <town>?"
+    stopped: "<color:#a1a1aa>You're not a helper of <town> anymore.</color>"
+    left: "<color:#a1a1aa><player> isn't helping in your town anymore.</color>"
 
 # The smith of a town, who repairs what you're holding.
 smith:
@@ -119,7 +317,10 @@ admin:
   status-camps: "<color:#a1a1aa>Camps:</color> <camps>"
   # <known>, <found>
   camps-work: "<color:#7ee8a2><known> known, <found> found by players</color>"
+  # <count>, <most>
+  status-towns: "<color:#a1a1aa>Towns:</color> <count> of <most>"
   commands: "<color:#a1a1aa>/femtowns menu, camps, info, tp, findcamp, spawncamp, removecamp, reload, testmenu, testsmith, landtest</color>"
+  commands-towns: "<color:#a1a1aa>For towns: /femtowns list, info, tp, allow, transfer, rename, helper, remove, repair</color>"
 
   reloaded: "<color:#7ee8a2>Settings and texts reloaded.</color>"
   # <file>, <problem>
@@ -131,6 +332,9 @@ admin:
   camps:
     is-found: "<color:#7ee8a2>found</color>"
     not-found: "<color:#a1a1aa>not found yet</color>"
+    # <town>
+    a-town: "<color:#c084fc><town></color>"
+    is-town: "<color:#ff6b81>Camp <number> is the town <town> now. Use /femtowns remove for that.</color>"
     none: "<color:#a1a1aa>There are no camps yet. They only appear in new land.</color>"
     # <page>, <pages>, <count>
     header: "<color:#c084fc>Camps: <count></color> <color:#a1a1aa>(page <page> of <pages>)</color>"
@@ -182,6 +386,52 @@ admin:
     remove-text-2: "<gray>The tents stay. It can't be undone.</gray>"
     remove-yes: "<color:#ff6b81>Remove it</color>"
     remove-no: "<color:#7ee8a2>Keep it</color>"
+
+  # /femtowns list, info, allow, transfer, rename, helper, remove, repair and the towns in the menu.
+  # <number>, <town>, <player> (the founder), <stage>, <x>, <z>, <world>, <paid>, <seen>, <helpers>, <land>
+  towns:
+    none: "<color:#a1a1aa>There are no towns yet.</color>"
+    header: "<color:#c084fc>Towns: <count></color> <color:#a1a1aa>(page <page> of <pages>)</color>"
+    line: "<color:#c084fc><town></color> <color:#a1a1aa>by <player>, stage <stage>, at <x>, <z>,</color> <seen>"
+    heading: "<color:#c084fc><town></color>"
+    founder: "<gray>Founder:</gray> <white><player></white><gray>,</gray> <seen>"
+    place: "<gray>Place:</gray> <white><x>, <z></white> <gray>in <world></gray>"
+    helpers: "<gray>Helpers:</gray> <white><helpers></white>"
+    stage: "<gray>Stage:</gray> <white><stage></white> <gray>Paid so far:</gray> <white><paid></white>"
+    land: "<gray>Land:</gray> <land>"
+    land-works: "<color:#7ee8a2>protected by Lands</color>"
+    land-gone: "<color:#ff6b81>gone in Lands. It's made again when the founder joins</color>"
+    # <days>
+    seen: "<gray>last online <days> day(s) ago</gray>"
+    long-gone: "<color:#ff6b81>last online <days> days ago</color>"
+    unknown: "<color:#ff6b81>There's no town called <town>, and nobody with that name has one. Put a name with spaces in \"quotes\".</color>"
+    unknown-player: "<color:#ff6b81><player> has never been here.</color>"
+    allowed: "<color:#7ee8a2><player> can buy a camp without waiting, once.</color>"
+    transfer-ask: "<color:#ff6b81>This gives <town> to <player>. The founder loses it.</color> Do it again with confirm at the end."
+    transferred: "<color:#7ee8a2><town> belongs to <player> now.</color>"
+    already-founder: "<color:#a1a1aa><player> is the founder already.</color>"
+    has-town: "<color:#ff6b81><player> already has a town.</color>"
+    remove-ask: "<color:#ff6b81>This ends <town> of <player>. It becomes a camp again, its land is free, and nobody gets anything back.</color> Do it again with confirm at the end."
+    repaired: "<color:#7ee8a2><town> is checked: access, land and villagers.</color>"
+    repair-needs-founder: "<color:#a1a1aa>The land of <town> is gone in Lands. It's made again when <player> is online.</color>"
+    menu-button: "Towns"
+    menu-button-hint: "<count> so far"
+    menu-title: "FemTowns • Staff towns"
+    menu-heading: "<bold><color:#c084fc>Towns</color></bold>"
+    # <count>, <most>
+    menu-count: "<gray><count> of <most>. Whoever has been gone longest is first.</gray>"
+    menu-hint: "<player> - <seen>"
+    rename-hint: "Without waiting a week"
+    give-button: "Give to someone else"
+    give-hint: "They have to be online"
+    give-title: "Give <town> to <player>?"
+    give-yes: "Give it"
+    helpers-button: "Change the helpers"
+    repair-button: "Repair"
+    repair-hint: "Checks access, land and villagers"
+    remove-title: "Remove <town>?"
+    remove-text: "<gray>It becomes a camp again and its land is free. Nobody gets anything back.</gray>"
+    keep: "<color:#7ee8a2>Leave it</color>"
 
   # /femtowns testmenu: a menu that does nothing, to check that every kind opens on Java and Bedrock.
   test:

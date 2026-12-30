@@ -16,6 +16,13 @@ import dev.femtowns.plugin.menus.ChestMenu
 import dev.femtowns.plugin.menus.Menus
 import dev.femtowns.plugin.residents.Smith
 import dev.femtowns.plugin.storage.Database
+import dev.femtowns.plugin.towns.Claiming
+import dev.femtowns.plugin.towns.TownAccess
+import dev.femtowns.plugin.towns.TownActions
+import dev.femtowns.plugin.towns.TownCommand
+import dev.femtowns.plugin.towns.TownMenu
+import dev.femtowns.plugin.towns.TownRegistry
+import dev.femtowns.plugin.towns.TownStaff
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.configuration.InvalidConfigurationException
 import org.bukkit.configuration.file.YamlConfiguration
@@ -51,6 +58,21 @@ class FemTownsPlugin : JavaPlugin() {
         private set
 
     private var camps: CampRegistry? = null
+    private var folk: CampFolk? = null
+
+    /** Null when the database doesn't work. */
+    var towns: TownRegistry? = null
+        private set
+
+    var townStaff: TownStaff? = null
+        private set
+    private var townCommand: TownCommand? = null
+
+    /** Null without Lands: then there's no protection, so nothing can be claimed or given up. */
+    var claiming: Claiming? = null
+        private set
+    var townAccess: TownAccess? = null
+        private set
 
     /** Null when the database doesn't work: then camps aren't noted or protected. */
     var campStaff: CampStaff? = null
@@ -68,6 +90,7 @@ class FemTownsPlugin : JavaPlugin() {
         server.pluginManager.registerEvents(ChestMenu.Clicks, this)
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) {
             it.registrar().register(StaffCommand(this).node(), "FemTowns staff commands")
+            townCommand?.let { town -> it.registrar().register(town.node(), "Your town") }
             if (campsCommand != null) it.registrar().register(campsCommand.node(), "Traveller camps that have been found")
         }
         // Geyser finishes starting after the plugins do, so ask once the server runs.
@@ -122,15 +145,30 @@ class FemTownsPlugin : JavaPlugin() {
             logger.log(Level.SEVERE, "Couldn't read the camps, so they aren't protected.", e)
             return null
         }
-        val folk = CampFolk(this, camps)
-        val watcher = CampWatcher(this, camps, folk)
+        val towns = try {
+            TownRegistry(database ?: return null) { server.getWorld(it) != null }
+        } catch (e: Exception) {
+            logger.log(Level.SEVERE, "Couldn't read the towns, so camps and towns aren't protected.", e)
+            return null
+        }
+        val isTown = { camp: Int -> towns.atCamp(camp) != null }
+        val menu = TownMenu(this, towns, camps, TownActions(this, towns))
+        this.towns = towns
+        townStaff = TownStaff(this, towns, menu)
+        townCommand = TownCommand(server, towns, menu)
+        val folk = CampFolk(this, camps, isTown)
+        this.folk = folk
+        val watcher = CampWatcher(this, camps, folk, isTown)
         if (watcher.structure == null) logger.severe("The camps didn't load, so new land won't have any. Restart the server: reloading the plugin isn't enough.")
-        server.pluginManager.registerEvents(CampGuard(camps, folk), this)
+        server.pluginManager.registerEvents(CampGuard(camps, folk, towns::atCamp) { player, camp ->
+            // Not in the middle of the click, or the menu and the trade window get in each other's way.
+            player.scheduler.run(this, { menu.leader(player, camp) }, null)
+        }, this)
         server.pluginManager.registerEvents(watcher, this)
         watcher.start()
         this.camps = camps
         campStaff = CampStaff(this, camps, folk, watcher)
-        return CampsCommand(camps, watcher, menus)
+        return CampsCommand(camps, watcher, menus, isTown)
     }
 
     private fun connectLands(): LandTest? {
@@ -139,10 +177,11 @@ class FemTownsPlugin : JavaPlugin() {
             return null
         }
         return try {
-            LandTest(this, LandsTowns(this)).also {
+            val lands = LandsTowns(this)
+            LandTest(this, lands).also {
                 it.start()
                 server.pluginManager.registerEvents(it, this)
-                camps?.let { camps -> server.pluginManager.registerEvents(CampClaims(camps), this) }
+                startClaiming(lands)
                 landsState = LandsState.WORKS
                 logger.info("Using Lands ${server.pluginManager.getPlugin("Lands")?.pluginMeta?.version} for protection.")
             }
@@ -151,6 +190,19 @@ class FemTownsPlugin : JavaPlugin() {
             logger.log(Level.SEVERE, "This Lands version doesn't fit FemTowns, so no towns can be claimed.", e)
             null
         }
+    }
+
+    private fun startClaiming(lands: LandsTowns) {
+        val camps = camps ?: return
+        val towns = towns ?: return
+        val claiming = Claiming(this, towns, camps, folk ?: return, lands, money)
+        val access = TownAccess(this, towns, lands, claiming)
+        server.pluginManager.registerEvents(CampClaims(camps, claiming::isWorkingOn), this)
+        server.pluginManager.registerEvents(access, this)
+        this.claiming = claiming
+        townAccess = access
+        // Not before Lands knows its lands, or a town that's fine looks like it lost its land.
+        lands.whenLoaded { claiming.recover(); access.start() }
     }
 
     private fun logBedrock() = when (val status = forms.status()) {

@@ -11,6 +11,8 @@ import java.util.logging.Level
 class ServerMoney(private val plugin: Plugin) : Money {
     override val name: String? get() = ask(null) { VaultBridge.name(plugin.server) }
 
+    override fun balance(player: UUID): Long? = ask(null) { VaultBridge.balance(plugin, player) }
+
     override fun take(player: UUID, amount: Int): Money.Paid {
         require(amount > 0) { "Can't take $amount" }
         return ask(Money.Paid.NOT_WORKING) { VaultBridge.take(plugin, player, amount) }

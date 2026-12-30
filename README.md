@@ -2,7 +2,7 @@
 
 FemTowns is a Paper and Folia plugin (Kotlin, Java 25) where small camps of travellers show up in the wild. Find one, pay to become its founder, and grow it into a town.
 
-**Work in progress, for test servers only.** You can find [camps](docs/camps.md) in new land now, but not claim them yet, so there are no towns. Camps stay in the world for good, so try it on a world you don't mind losing.
+**Work in progress, for test servers only.** You can find [camps](docs/camps.md) in new land and buy one, and then it's your [town](docs/towns.md). It can't grow yet, and nobody can build in it. Camps stay in the world for good, so try it on a world you don't mind losing.
 
 What it will cover:
 
@@ -20,6 +20,7 @@ What it will cover:
 - [Files](#files)
 - [Troubleshooting](#troubleshooting)
 - [Camps](docs/camps.md): where they are, what's protected, changing how often they appear
+- [Towns](docs/towns.md): buying a camp, `/town`, helpers, and what staff can do
 - [Plan](docs/plan.md): every feature, the milestones, what's decided and what isn't
 - [Settings, texts and the database](docs/configuration.md)
 - For developers:
@@ -65,26 +66,30 @@ For everyone:
 | --- | --- |
 | `/camps` | Opens a menu with the camps that have been found, and roughly where they are |
 | `/camps mute` | Turns the messages about newly found camps off or on, for you |
+| `/town` | Opens your town, or explains how to get one |
+| `/town helper add\|remove <player>`, `/town abandon` | The same as in the menu, see [Towns](docs/towns.md#having-one) |
 
 For staff:
 
 | Command | What it does |
 | --- | --- |
 | `/femtowns` | Shows the version, and whether Lands, Bedrock forms, the database, paying and the camps work |
-| `/femtowns menu` | Opens the staff menu with the camps |
+| `/femtowns menu` | Opens the staff menu with the camps and towns |
 | `/femtowns camps`, `info`, `tp`, `findcamp`, `spawncamp`, `removecamp` | Look at, visit, find, place and remove camps. See [Camps](docs/camps.md#for-staff) |
+| `/femtowns list`, `info`, `tp`, `allow`, `transfer`, `rename`, `helper`, `remove`, `repair` | Look at and change towns. See [Towns](docs/towns.md#for-staff) |
 | `/femtowns reload` | Reads the settings and texts again |
 | `/femtowns testmenu` | Opens a test menu, to check that menus work on Java and Bedrock. It doesn't do or cost anything |
 | `/femtowns testsmith [market]` | Lets the smith repair what you're holding, to try him before there are towns. **It costs real money.** With `market` you get the Market Town discount |
-| `/femtowns landtest create\|status\|delete [player]` | Protects 5 x 5 chunks around a player as a test town, shows it, or removes it again. **Only for test servers.** Goes away once towns can be claimed |
+| `/femtowns landtest create\|status\|delete [player]` | Protects 5 x 5 chunks around a player as a test town, shows it, or removes it again. **Only for test servers**, the automatic tests use it. It has nothing to do with real towns |
 
-`reload`, `camps`, `removecamp` and `landtest` also work from the console. The rest needs a player. The commands that are still coming are in the [plan](docs/plan.md#staff-commands).
+`reload`, `camps`, `removecamp`, `landtest` and everything for towns except `tp` also work from the console. The rest needs a player. The commands that are still coming are in the [plan](docs/plan.md#staff-commands).
 
 ## Permissions
 
 | Permission | Default | For |
 | --- | --- | --- |
 | `femtowns.camps` | Everyone | `/camps` |
+| `femtowns.use` | Everyone | `/town` |
 | `femtowns.admin` | Nobody, not even ops | All `/femtowns` commands, and building in a camp in creative |
 
 With LuckPerms: `lp user <name> permission set femtowns.admin true`.
@@ -97,7 +102,7 @@ Everything is in `plugins/FemTowns/`. What's in them is explained in [Settings, 
 | --- | --- |
 | `config.yml` | Settings |
 | `messages.yml` | Every text |
-| `database.mv.db` | Saved data: the camps, and what staff changed |
+| `database.mv.db` | Saved data: the camps, the towns, and what staff changed |
 | `landtest.yml` | Test towns made with `landtest`. Only there if you used it |
 
 ## Troubleshooting
@@ -107,6 +112,8 @@ Everything is in `plugins/FemTowns/`. What's in them is explained in [Settings, 
 | FemTowns doesn't start, and the console mentions `floodgate` | Install Floodgate on this server, also when Geyser is on the proxy |
 | Bedrock players get a chest menu instead of a form | Run `/femtowns` and look at the Bedrock line. Behind a proxy, Floodgate has to be on both, with the same `key.pem` |
 | "Lands isn't installed or didn't start" | Without Lands no town can be claimed. Check the console for a Lands error |
+| "There's no room for a town here" | Someone has land less than 5 chunks from the campfire |
+| A town's land is gone in Lands | It's made again when the founder joins. See [Towns](docs/towns.md#when-something-goes-wrong) |
 | The smith says paying doesn't work | Run `/femtowns` and look at the Money line. You need VaultUnlocked and an economy that works with it |
 | `/femtowns` is an unknown command, also for ops | Give yourself `femtowns.admin` |
 | Every command is red while typing, and the console says `Invalid argument type` | A plugin on the server is too old for this Minecraft version, so the game never gets the command list. LuckPerms before 5.5.98 does this to ops on 26.4 |
