@@ -49,6 +49,7 @@ class GroundworkIT {
                     checkQuestion(staff)
                     checkNothingCanBeTaken(staff)
                     checkTyping(staff)
+                    checkSmithWithoutMoney(staff)
                     checkLeaving(staff)
                 }
             }
@@ -83,6 +84,7 @@ class GroundworkIT {
         assertTrue("Lands: not installed" in status, status)
         assertTrue("Bedrock: forms are on (Floodgate" in status, status)
         assertTrue("Database: works" in status, status)
+        assertTrue("Money: no VaultUnlocked" in status, status)
         assertTrue("Camps: 0 known" in status, status)
         console("femtowns landtest status", "That needs Lands")
         console("femtowns testmenu", "Only players can open a menu")
@@ -185,6 +187,15 @@ class GroundworkIT {
         chat = staff.chatCount()
         staff.pressDialogButton(openTyping(staff), "no")
         staff.awaitChatContaining("You closed it without typing", chat)
+    }
+
+    private fun checkSmithWithoutMoney(staff: FakePlayerClient) {
+        val chat = staff.chatCount()
+        server.sendConsoleCommand("clear Staff")
+        server.sendConsoleCommand("give Staff iron_sword[damage=100]")
+        Thread.sleep(1500)
+        server.sendConsoleCommand("execute as Staff run femtowns testsmith")
+        staff.awaitChatContaining("Paying doesn't work right now", chat)
     }
 
     /** Leaving with a menu open mustn't cause errors; [LiveServerHarness.stopAndAssertClean] looks for them. */

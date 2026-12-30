@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.3.2)
+## What exists (0.3.3)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -25,6 +25,9 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java. The chest has the same style as the menus of FemItems |
 | `bedrock/BedrockForms.kt` | Who's on Bedrock, and sending them forms |
 | `bedrock/Forms.kt`, `bedrock/Bridges.kt` | The only code that names Floodgate, Geyser or form classes |
+| `economy/Money.kt` | Taking and giving money, and `buy`: pay, do something small, or get your money back |
+| `economy/ServerMoney.kt`, `economy/VaultBridge.kt` | The same through VaultUnlocked. Only the bridge names its classes |
+| `residents/Smith.kt`, `residents/RepairPrices.kt` | The smith, and what he asks |
 | `storage/Database.kt` | The H2 database on its own thread, with upgrades |
 | `lands/LandsTowns.kt` | The only class that changes anything in Lands: creating, protecting, giving access to and deleting a town's land |
 | `lands/LandNames.kt` | Names Lands accepts, also from Bedrock names |
@@ -38,7 +41,7 @@ Packages under `dev.femtowns.plugin`, split by feature like FemItems. The class 
 | Package | Milestone | What belongs there |
 | --- | --- | --- |
 | `towns` | 3 | `Town`, `TownService`, `Helpers`, `TownMenu` |
-| `economy` | 3 | `Payments`: take, finish or refund, exactly once |
+| `economy` | 3 | `Payments`: take, finish or refund, exactly once, also after a crash |
 | `buildings` | 4 | `Layout`, `BuildingPlacer`, `YardGuard`, `Upgrades` |
 | `residents` | 5 | `Residents`, `ResidentGuard`, `ResidentClicks`, `Trades` |
 | `workers` | 6 | `Worker`, `WorkerStorage`, `WorkerMenu` |
@@ -84,12 +87,25 @@ A menu is described once as a `Screen` and opened with `Menus.open`, so a featur
 - Only touch `Forms` and the bridges after checking the plugin is enabled. Floodgate can fail to start, and Geyser often isn't there.
 - In Cumulus 1.1.2 (the form library), `closedOrInvalidResultHandler` with a plain `Runnable` skips answers it can't read. Use the kind with a parameter.
 
+## Money
+
+- Everything goes through `Money`. The economy is looked up every time, because it can start after FemTowns or be reloaded.
+- `Money.buy` remembers nothing. If the server crashes right in the middle, a repair or its price can get lost. That's fine for a repair, not for buying a camp: that needs `Payments`.
+- FemEconomy doesn't write payments through VaultUnlocked in its transaction log. Its log only has other plugins that write to it themselves.
+
+## The smith
+
+- `Smith.open(player, discount)` is all a villager has to call. Who may use him, and if the town is open, has to be checked before that.
+- He checks that you still hold exactly the same item when you say yes. If anything about it changed, you pay nothing.
+- Custom gear is recognised by FemItems' `femitems:item` mark. FemItems takes the `repairable` component off gear with its own repair item, and that's how the smith knows it's rare. An item with only a skin has another mark, so it costs what it always did.
+- Only the damage changes. Don't rebuild the item, or it loses things.
+
 ## Dependencies
 
 | Plugin | Needed? | For |
 | --- | --- | --- |
 | Lands | Yes, to claim towns | Protection. Built against the 9.8.0 API, never bundled |
-| VaultUnlocked and an economy | Yes, to claim towns (milestone 3) | Payments |
+| VaultUnlocked and an economy | Yes, for the smith and to claim towns (milestone 3) | Payments. Its plugin name is `Vault`. Never bundled |
 | Floodgate | **Yes, FemTowns doesn't load without it** | Bedrock forms (Cumulus) |
 | Geyser-Spigot | No | A second way to send forms, if it's on the same server. Never make it required: on the SMP it only runs on the proxy |
 | PlaceholderAPI | No | Placeholders (milestone 7) |

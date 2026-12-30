@@ -87,7 +87,7 @@ class LandsProofIT {
         Thread.sleep(1000)
         assertEquals(null, staff.commandWords("femtowns"))
         run("lp user Staff permission set femtowns.admin true", 3000)
-        assertEquals(setOf("reload", "testmenu", "landtest", "menu", "camps", "info", "tp", "findcamp", "spawncamp", "removecamp"), staff.commandWords("femtowns"))
+        assertEquals(setOf("reload", "testmenu", "testsmith", "landtest", "menu", "camps", "info", "tp", "findcamp", "spawncamp", "removecamp"), staff.commandWords("femtowns"))
         assertEquals(setOf("create", "status", "delete", "block"), staff.commandWords("femtowns", "landtest"))
         val chat = staff.chatCount()
         staff.sendCommand("femtowns")
@@ -159,7 +159,7 @@ class LandsProofIT {
         // Lands hands out tools on the first join; holding one swallows clicks.
         for (name in listOf("Founder", "Friend", "Stranger")) run("clear $name")
         run("setblock 10 $FLOOR 6 minecraft:stone")
-        run("setblock 10 $FLOOR 10 minecraft:dirt")
+        run("setblock 10 $FLOOR 10 minecraft:coarse_dirt")
         check("5 founder opens chests and builds") {
             put("Founder", 8, 8)
             val screens = founder.openedScreenCount()
@@ -177,11 +177,12 @@ class LandsProofIT {
             stranger.useItemOnBlock(6, FLOOR, 6)
             Thread.sleep(1500)
             require(stranger.openedScreenCount() == screens) { "a chest opened" }
-            run("setblock 10 $FLOOR 10 minecraft:dirt")
+            // Not plain dirt: grass grows over it, and that looks like a broken block.
+            run("setblock 10 $FLOOR 10 minecraft:coarse_dirt")
             run("effect give Stranger minecraft:haste infinite 100 true")
             stranger.breakBlock(10, FLOOR, 10, Duration.ofSeconds(2))
             Thread.sleep(500)
-            require(block(10, FLOOR, 10, "minecraft:dirt")) { "a block broke" }
+            require(block(10, FLOOR, 10, "minecraft:coarse_dirt")) { "a block broke" }
             run("item replace entity Stranger weapon.mainhand with minecraft:tnt")
             stranger.useItemOnBlock(10, FLOOR - 1, 8)
             Thread.sleep(500)
@@ -201,7 +202,7 @@ class LandsProofIT {
         check("6c TNT does no damage") {
             fun blocks() = listOf(6, 10).map { z -> console("femtowns landtest block 10 $FLOOR $z", "block 10 $FLOOR $z is ").substringAfter(" is ").trim() }
             val before = blocks()
-            require(before == listOf("minecraft:stone", "minecraft:dirt")) { "wrong before the TNT: $before" }
+            require(before == listOf("minecraft:stone", "minecraft:coarse_dirt")) { "wrong before the TNT: $before" }
             run("execute in minecraft:overworld run summon minecraft:tnt 10.5 $FLOOR 7.5 {fuse:20}", 3500)
             val after = blocks()
             require(before == after) { "TNT broke blocks: $before is now $after" }

@@ -19,7 +19,7 @@ class PluginDescriptorTest {
     /** Without join-classpath their classes can't be found, and Bedrock players silently get chest menus. */
     @Test
     fun `only Floodgate is required, and the classes of other plugins can be reached`() {
-        for (name in listOf("Lands", "floodgate", "Geyser-Spigot")) {
+        for (name in listOf("Lands", "floodgate", "Geyser-Spigot", "Vault")) {
             val section = checkNotNull(descriptor.getConfigurationSection("dependencies.server.$name")) { "$name isn't there" }
             assertEquals("BEFORE", section.getString("load"), name)
             // Geyser runs on the proxy, so requiring it would keep FemTowns from starting on the SMP.

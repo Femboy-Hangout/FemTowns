@@ -29,6 +29,8 @@ Lands is a paid plugin, so **its jar never goes in the repo or in CI**. The live
 
 `ReloadIT` needs PlugManX there too.
 
+`SmithIT` needs VaultUnlocked and FemEconomy in the test server's `extra-plugins`, and FemItems with its items and LuckPerms in `plugins`. It's skipped without them.
+
 CI runs the unit tests and `GroundworkIT` on Paper 26.4.1 and Folia 26.3, on a server without Lands. The tests with Lands are run by hand before every release.
 
 There's no Folia 26.4 yet, so FemTowns can't be called tested on it.
@@ -126,6 +128,14 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 - **Unit:** no trade in `trades.yml` can be sold to the shop for a profit; stock and refills.
 - **Live:** no duplicate or missing villagers after 10 restarts and chunk reloads; hits do nothing; after a monster kills one it comes back on time; no job changes, breeding, boats or leads.
 - **By hand:** tap every villager on Bedrock (the menu opens once, nobody gets hurt); trade on Bedrock; the SMP's reroll and enchant plugins leave the trades alone.
+
+The smith is built already, without his villager:
+
+| Done | How |
+| --- | --- |
+| ✅ | Prices, rounding, and money back when it goes wrong (`RepairPricesTest`, `MoneyTest`) |
+| ✅ | With FemEconomy and FemItems, on Paper 26.4.1 and Folia 26.3 (`SmithIT`): paying once with a double click, too little money, another item in your hand, closing it, and everything on the item staying. Real boss gear only on Paper |
+| ⬜ | `/femtowns testsmith` by hand, on Java and Bedrock |
 
 ### 6: Workers
 

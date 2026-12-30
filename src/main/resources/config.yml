@@ -23,3 +23,15 @@ towns:
   helpers: 3
   # Days between two name changes of a town.
   days-between-renames: 7
+
+# What the smith asks for repairing something that's completely worn out. Half worn costs half.
+smith:
+  # Iron and simpler, bows, shields, fishing rods and so on.
+  simple: 25
+  # Diamond, elytras, tridents and maces, and custom gear from FemItems that isn't rare.
+  diamond: 100
+  netherite: 250
+  # Custom gear with its own repair item, like boss gear and platinum.
+  rare: 400
+  # Percent off in a Market Town.
+  market-town-discount: 20

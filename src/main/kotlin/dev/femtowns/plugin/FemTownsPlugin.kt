@@ -7,11 +7,14 @@ import dev.femtowns.plugin.camps.CampRegistry
 import dev.femtowns.plugin.camps.CampStaff
 import dev.femtowns.plugin.camps.CampWatcher
 import dev.femtowns.plugin.camps.CampsCommand
+import dev.femtowns.plugin.economy.Money
+import dev.femtowns.plugin.economy.ServerMoney
 import dev.femtowns.plugin.lands.CampClaims
 import dev.femtowns.plugin.lands.LandTest
 import dev.femtowns.plugin.lands.LandsTowns
 import dev.femtowns.plugin.menus.ChestMenu
 import dev.femtowns.plugin.menus.Menus
+import dev.femtowns.plugin.residents.Smith
 import dev.femtowns.plugin.storage.Database
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.configuration.InvalidConfigurationException
@@ -33,6 +36,8 @@ class FemTownsPlugin : JavaPlugin() {
 
     val forms = BedrockForms(this) { settings.bedrockForms }
     val menus = Menus(this, forms)
+    val money: Money = ServerMoney(this)
+    val smith = Smith(menus, money, logger) { settings.smith.prices }
 
     var landsState = LandsState.MISSING
         private set

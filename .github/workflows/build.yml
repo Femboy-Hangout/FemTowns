@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: paper, mc: '26.4.1', api: '26.4.1.build.93-beta', client: '26.4.1-SNAPSHOT' }
+          - { platform: paper, mc: '26.4.1', api: '26.4.1.build.93-beta', client: '26.4.1-20261229.153546-47' }
           - { platform: folia, mc: '26.3', api: '26.3.build.255-stable', client: '26.3-3' }
     steps:
       - uses: actions/checkout@v4

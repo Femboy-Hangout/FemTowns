@@ -1,5 +1,6 @@
 package dev.femtowns.plugin
 
+import dev.femtowns.plugin.residents.RepairPrices
 import org.bukkit.configuration.ConfigurationSection
 
 /** Everything in config.yml. Never changes: a reload makes a new one. */
@@ -7,6 +8,7 @@ data class Settings(
     val bedrockForms: Boolean = true,
     val camps: Camps = Camps(),
     val towns: Towns = Towns(),
+    val smith: Smith = Smith(),
 ) {
     data class Camps(
         val smellDistance: Int = 150,
@@ -20,6 +22,11 @@ data class Settings(
         val playtimeHours: Int = 5,
         val helpers: Int = 3,
         val daysBetweenRenames: Int = 7,
+    )
+
+    data class Smith(
+        val prices: RepairPrices = RepairPrices(),
+        val marketTownDiscount: Int = 20,
     )
 
     companion object {
@@ -44,6 +51,8 @@ data class Settings(
 
             val camps = Camps()
             val towns = Towns()
+            val smith = Smith()
+            val price = 1..1_000_000
             return Settings(
                 bedrockForms = toggle("bedrock-forms", true),
                 camps = Camps(
@@ -57,6 +66,15 @@ data class Settings(
                     playtimeHours = number("towns.playtime-hours", towns.playtimeHours, 0..10_000),
                     helpers = number("towns.helpers", towns.helpers, 0..50),
                     daysBetweenRenames = number("towns.days-between-renames", towns.daysBetweenRenames, 0..365),
+                ),
+                smith = Smith(
+                    prices = RepairPrices(
+                        simple = number("smith.simple", smith.prices.simple, price),
+                        diamond = number("smith.diamond", smith.prices.diamond, price),
+                        netherite = number("smith.netherite", smith.prices.netherite, price),
+                        rare = number("smith.rare", smith.prices.rare, price),
+                    ),
+                    marketTownDiscount = number("smith.market-town-discount", smith.marketTownDiscount, 0..99),
                 ),
             )
         }

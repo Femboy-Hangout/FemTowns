@@ -5,7 +5,7 @@
 
     <groupId>dev.femtowns</groupId>
     <artifactId>femtowns</artifactId>
-    <version>0.3.2</version>
+    <version>0.3.3</version>
     <name>FemTowns</name>
     <description>Traveller camps you can claim and grow into towns, for Paper and Folia.</description>
 
@@ -19,10 +19,12 @@
         <maven.surefire.version>3.6.1</maven.surefire.version>
         <maven.failsafe.version>3.6.1</maven.failsafe.version>
         <maven.shade.version>3.6.2</maven.shade.version>
-        <mcprotocollib.version>26.4.1-SNAPSHOT</mcprotocollib.version>
+        <!-- One fixed build: a later one asked for a library that was never published. -->
+        <mcprotocollib.version>26.4.1-20261229.153546-47</mcprotocollib.version>
         <lands.api.version>9.8.0</lands.api.version>
         <geyser.api.version>2.12.2-SNAPSHOT</geyser.api.version>
         <floodgate.api.version>2.2.5-SNAPSHOT</floodgate.api.version>
+        <vaultunlocked.api.version>2.21</vaultunlocked.api.version>
         <h2.version>2.3.232</h2.version>
         <!-- Lands is a paid plugin, so its jar is never in the repo: pass the path, or keep the shared test server next to this folder. -->
         <lands.jar/>
@@ -51,6 +53,10 @@
             <id>incredibleplugins</id>
             <url>https://repo.incredibleplugins.com/releases</url>
         </repository>
+        <repository>
+            <id>codemc-vaultunlocked</id>
+            <url>https://repo.codemc.io/repository/creatorfromhell/</url>
+        </repository>
     </repositories>
 
     <dependencyManagement>
@@ -78,6 +84,19 @@
             <artifactId>lands-api</artifactId>
             <version>${lands.api.version}</version>
             <scope>provided</scope>
+        </dependency>
+        <!-- Payments. VaultUnlocked brings these classes; never shaded. -->
+        <dependency>
+            <groupId>net.milkbowl.vault</groupId>
+            <artifactId>VaultUnlockedAPI</artifactId>
+            <version>${vaultunlocked.api.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- Bedrock forms. Geyser and Floodgate bring these classes themselves; never shaded. -->
         <dependency>

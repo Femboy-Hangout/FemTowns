@@ -40,6 +40,11 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
             if (player == null) context.source.sender.sendMessage(Messages.chat("admin.players-only"))
             else plugin.menus.open(player, testMenu(player))
         })
+        .then(Commands.literal("testsmith")
+            .runs { context -> player(context)?.let { plugin.smith.open(it) } }
+            .then(Commands.literal("market").runs { context ->
+                player(context)?.let { plugin.smith.open(it, plugin.settings.smith.marketTownDiscount) }
+            }))
         .then(landTest())
         .then(Commands.literal("menu").runs { context ->
             player(context)?.let { player -> camps(context)?.menu(player) }
@@ -133,6 +138,9 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
         sender.sendMessage(Messages.text("admin.status-lands", "lands" to lands))
         sender.sendMessage(Messages.text("admin.status-bedrock", "bedrock" to bedrock))
         sender.sendMessage(Messages.text("admin.status-database", "database" to database))
+        val economy = plugin.money.name
+        sender.sendMessage(Messages.text("admin.status-money", "money" to
+            if (economy != null) Messages.text("admin.money-works", "economy" to economy) else Messages.text("admin.money-missing")))
         val camps = plugin.campStaff
         sender.sendMessage(Messages.text("admin.status-camps", "camps" to when {
             camps == null -> Messages.text("admin.database-broken")

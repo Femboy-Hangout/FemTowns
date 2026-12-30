@@ -31,6 +31,8 @@ class LiveServerHarness(
     private val otherPlugins: List<Path> = emptyList(),
     /** A new, normal world with structures, instead of the flat one that's kept between runs. */
     private val normalWorld: Boolean = false,
+    /** Copied into the plugins folder, under the name in front of it. What was there goes. */
+    private val pluginFiles: Map<String, Path> = emptyMap(),
 ) : AutoCloseable {
 
     val port: Int = pickFreePort()
@@ -66,6 +68,8 @@ class LiveServerHarness(
         deleteRecursively(pluginsDir.resolve("FemTowns"))
         // Permissions given in the last run would hide a mistake, or cause one.
         deleteRecursively(pluginsDir.resolve("LuckPerms"))
+        // Balances from the last run.
+        deleteRecursively(pluginsDir.resolve("FemEconomy"))
         deleteRecursively(serverDir.resolve("logs"))
         Files.deleteIfExists(serverDir.resolve("ops.json"))
         deleteRecursively(serverDir.resolve("world").resolve("players"))
@@ -87,6 +91,10 @@ class LiveServerHarness(
         Files.copy(ensureFloodgate(), pluginsDir.resolve("floodgate-spigot.jar"), StandardCopyOption.REPLACE_EXISTING)
         for (jar in otherPlugins) Files.copy(jar, pluginsDir.resolve(jar.fileName), StandardCopyOption.REPLACE_EXISTING)
         if (landsJar != null) installLands(pluginsDir, landsJar)
+        for ((name, source) in pluginFiles) {
+            deleteRecursively(pluginsDir.resolve(name))
+            source.toFile().copyRecursively(pluginsDir.resolve(name).toFile())
+        }
 
         Files.writeString(serverDir.resolve("eula.txt"), "eula=true\n", StandardCharsets.US_ASCII)
         Files.writeString(

@@ -19,10 +19,17 @@ If a file has a mistake in it, nothing is reloaded and FemTowns keeps using what
 | `towns.playtime-hours` | `5` | Hours someone has to have played before their first claim. `0` turns it off |
 | `towns.helpers` | `3` | Helpers a founder can add |
 | `towns.days-between-renames` | `7` | Days between two name changes of a town |
+| `smith.simple` | `25` | What the smith asks for repairing iron and simpler gear, bows, shields and fishing rods |
+| `smith.diamond` | `100` | Diamond gear, elytras, tridents and maces, and custom gear from FemItems that isn't rare |
+| `smith.netherite` | `250` | Netherite gear |
+| `smith.rare` | `400` | Custom gear with its own repair item (`repair-with` in FemItems), like boss gear and platinum |
+| `smith.market-town-discount` | `20` | Percent off in a Market Town |
+
+The smith's prices are for something that's completely worn out. Half worn costs half, rounded up. Custom gear made of netherite without its own repair item costs the netherite price.
 
 How often and where camps appear isn't a setting, see [Camps](camps.md#changing-how-often-or-where-they-appear).
 
-The `towns` settings are read and checked already, but do nothing until towns can be claimed (milestone 3).
+The `towns` settings are read and checked already, but do nothing until towns can be claimed (milestone 3). The smith can only be tried with `/femtowns testsmith` until there are towns.
 
 ## `messages.yml`
 

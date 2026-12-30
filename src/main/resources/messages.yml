@@ -67,6 +67,30 @@ camps:
   muted: "<color:#a1a1aa>You won't hear about newly found camps anymore. /camps mute turns it back on.</color>"
   unmuted: "<color:#7ee8a2>You'll hear about newly found camps again.</color>"
 
+# The smith of a town, who repairs what you're holding.
+smith:
+  title: "FemTowns • Smith"
+  # <item>
+  question: "<white>Repair your <item>?</white>"
+  # <left>, <most>
+  uses-left: "<gray>Uses left:</gray> <white><left> of <most></white>"
+  # <price>, also in the texts below.
+  price: "<gray>Price:</gray> <white><price></white>"
+  keeps: "<gray>It keeps its enchantments.</gray>"
+  # "yes" and "no" can't be names here: YAML reads those as true and false.
+  yes-button: "Repair it for <price>"
+  no-button: "Not now"
+  done: "<color:#c084fc>Smith:</color> There, good as new. That's <price>."
+  too-little: "<color:#c084fc>Smith:</color> That's <price>, and you don't have that much."
+  empty-hand: "<color:#c084fc>Smith:</color> Hold what you want me to repair and come back."
+  cant-repair: "<color:#c084fc>Smith:</color> I can't do anything with that."
+  not-worn: "<color:#c084fc>Smith:</color> There's nothing wrong with that one."
+  # They switched items, or used it, while the question was open.
+  changed: "<color:#c084fc>Smith:</color> That's not the same as what you showed me. Let me have another look first."
+  no-economy: "<color:#ff6b81>Paying doesn't work right now, so the smith can't help you.</color>"
+  failed: "<color:#ff6b81>That went wrong, so you got your money back. Tell staff if it keeps happening.</color>"
+  not-refunded: "<color:#ff6b81>That went wrong, and you paid <price> for nothing. Tell staff, they can see it in the console.</color>"
+
 # Only staff see these.
 admin:
   # /femtowns. <version>
@@ -87,11 +111,15 @@ admin:
   bedrock-broken: "<color:#ff6b81>forms don't work, Bedrock players get chest menus: <problem></color>"
   database-works: "<color:#7ee8a2>works</color>"
   database-broken: "<color:#ff6b81>doesn't work, so nothing can be claimed. See the console</color>"
+  # <money>: one of the two below. <economy>
+  status-money: "<color:#a1a1aa>Money:</color> <money>"
+  money-works: "<color:#7ee8a2>works (<economy>)</color>"
+  money-missing: "<color:#ff6b81>no VaultUnlocked or no economy, so nobody can pay for anything</color>"
   # <camps>: one of the texts below.
   status-camps: "<color:#a1a1aa>Camps:</color> <camps>"
   # <known>, <found>
   camps-work: "<color:#7ee8a2><known> known, <found> found by players</color>"
-  commands: "<color:#a1a1aa>/femtowns menu, camps, info, tp, findcamp, spawncamp, removecamp, reload, testmenu, landtest</color>"
+  commands: "<color:#a1a1aa>/femtowns menu, camps, info, tp, findcamp, spawncamp, removecamp, reload, testmenu, testsmith, landtest</color>"
 
   reloaded: "<color:#7ee8a2>Settings and texts reloaded.</color>"
   # <file>, <problem>

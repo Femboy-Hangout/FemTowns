@@ -6,12 +6,13 @@ Running notes for whoever works on FemTowns next. Newest state first, history at
 
 Travellers set up camp in the wild, a player pays to become the founder, and the camp grows into a town in four stages. The full plan is in [docs/plan.md](docs/plan.md).
 
-## Where things stand (2026-12-29)
+## Where things stand (2026-12-30)
 
-- Version 0.3.2, not released. It runs on the test server only, next to the other Fem plugins.
+- Version 0.3.3, not released. It's not on any server yet.
 - **Milestone 0 (Lands proof)** passes all ten checks on Paper 26.4.1 build 93 and Folia 26.3, with Lands 9.8.1, the version the SMP runs, and with 9.1.1.
 - **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet, and CI hasn't run on GitHub yet.
 - **Milestone 2 (camps)** is built: they generate in new land, are protected, can be found, and staff can manage them. See [Camps](docs/camps.md). Nobody has looked at one in game yet, on Java or Bedrock. There are no towns yet.
+- **The smith** from milestone 5 is built ahead of the rest: menu, prices, paying and repairing. There are no town villagers yet, so staff try him with `/femtowns testsmith`. Nobody has tried him by hand yet, or on Bedrock.
 
 ## Next
 
@@ -21,16 +22,17 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Open
 
-- How workers stay fair for the economy (before milestone 6).
 - The SMP's villager reroll has to skip town villagers (before milestone 5).
 - A Bedrock player to test with (milestone 1). The test server has VaultUnlocked and FemEconomy now, ready for milestone 3.
+- FemEconomy doesn't log what players pay through VaultUnlocked, so its log won't show what towns cost them. FemEconomy may have to change for that.
+- Someone else should review the payment code before it goes on the SMP.
 - Not checked yet: Lands' weekly upkeep with a real economy, expiry of an old town, and buckets, projectiles and other explosions at a town's edge.
 
 ## Build
 
 - Maven wrapper, Kotlin 2.4.21, Java 25. Built against Paper API `26.4.1.build.93-beta`. It also builds against `26.3.build.255-stable`, which is how it's tested on Folia. `api-version` is 26.3, so don't use anything that's new in 26.4.
 - The Lands API (9.8.0) comes from the author's own Maven repo. The Lands plugin itself is paid and never goes in the repo.
-- MCProtocolLib for 26.4.1 is still a snapshot, and it renamed some player actions. `FakePlayerClient.action` handles both names.
+- MCProtocolLib for 26.4.1 is still a snapshot, pinned to one build (`-47`), because a later one asks for a library that was never published. It renamed some player actions. `FakePlayerClient.action` handles both names.
 - CI builds and tests on Paper 26.4.1 and Folia 26.3, without Lands.
 
 ## Found out the hard way
@@ -44,10 +46,14 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - `yes`, `no`, `on` and `off` as names in a YAML file turn into true and false, so texts can't be named that.
 - The form library skips unreadable answers with one of its close handlers. See [Bedrock](docs/architecture.md#bedrock).
 
+- Folia has no `/item` command. The tests use `clear` and `give`.
+- Don't use plain dirt in a live test: grass grows over it, and that looks like a broken block.
+
 ## History
 
 | Version | What |
 | --- | --- |
+| 0.3.3 | The smith: hold something worn, pay, and it's repaired. Better gear costs more, half worn costs half. `/femtowns testsmith` tries him, and `/femtowns` says if paying works. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.2 | `/camps` is a menu now, with a button to turn the messages about new camps off. The menus look like the ones in FemItems: a border, a picture of what it's about, and Back and pages in the bottom row. The camps menu shows how far away each camp is |
 | 0.3.1 | `/femtowns findcamp` takes you to a camp nobody has seen. `spawncamp` warns you when the ground is uneven. Camps are in taiga too, they were missing there. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.0 | Milestone 2: camps in new land, `/camps`, and the staff menu and commands for them. Reloading with PlugManX works on Paper |

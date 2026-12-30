@@ -25,6 +25,11 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    # VaultUnlocked, which calls itself Vault. Payments go through it.
+    Vault:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   femtowns.camps:
     description: Allows /camps.

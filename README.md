@@ -38,12 +38,13 @@ You need:
 | Paper 26.4.1 or Folia 26.3, with Java 25 | Yes |
 | [Floodgate](https://geysermc.org/download/?project=floodgate) | Yes, FemTowns doesn't start without it. It sends the forms to Bedrock players |
 | [Lands](https://www.spigotmc.org/resources/53313) | FemTowns starts without it, but then no town can be claimed |
+| [VaultUnlocked](https://github.com/TheNewEconomy/VaultUnlocked) and an economy | FemTowns starts without them, but then nobody can pay for anything |
 | [Geyser](https://geysermc.org/download/) | For Bedrock players. It can be on the same server or on your proxy |
 
 1. Build the jar with `./mvnw clean verify` (Windows: `.\mvnw.cmd clean verify`). There are no downloads yet.
 2. Put `target/femtowns-<version>.jar` in the server's `plugins` folder. Not the one that starts with `original-`.
 3. Updating? Delete the old jar first, so there's only one.
-4. Restart the server and run `/femtowns`. It tells you whether Lands, Bedrock forms, the database and the camps work.
+4. Restart the server and run `/femtowns`. It tells you whether Lands, Bedrock forms, the database, paying and the camps work.
 
 ### Updating with PlugManX
 
@@ -69,11 +70,12 @@ For staff:
 
 | Command | What it does |
 | --- | --- |
-| `/femtowns` | Shows the version, and whether Lands, Bedrock forms, the database and the camps work |
+| `/femtowns` | Shows the version, and whether Lands, Bedrock forms, the database, paying and the camps work |
 | `/femtowns menu` | Opens the staff menu with the camps |
 | `/femtowns camps`, `info`, `tp`, `findcamp`, `spawncamp`, `removecamp` | Look at, visit, find, place and remove camps. See [Camps](docs/camps.md#for-staff) |
 | `/femtowns reload` | Reads the settings and texts again |
 | `/femtowns testmenu` | Opens a test menu, to check that menus work on Java and Bedrock. It doesn't do or cost anything |
+| `/femtowns testsmith [market]` | Lets the smith repair what you're holding, to try him before there are towns. **It costs real money.** With `market` you get the Market Town discount |
 | `/femtowns landtest create\|status\|delete [player]` | Protects 5 x 5 chunks around a player as a test town, shows it, or removes it again. **Only for test servers.** Goes away once towns can be claimed |
 
 `reload`, `camps`, `removecamp` and `landtest` also work from the console. The rest needs a player. The commands that are still coming are in the [plan](docs/plan.md#staff-commands).
@@ -105,6 +107,7 @@ Everything is in `plugins/FemTowns/`. What's in them is explained in [Settings, 
 | FemTowns doesn't start, and the console mentions `floodgate` | Install Floodgate on this server, also when Geyser is on the proxy |
 | Bedrock players get a chest menu instead of a form | Run `/femtowns` and look at the Bedrock line. Behind a proxy, Floodgate has to be on both, with the same `key.pem` |
 | "Lands isn't installed or didn't start" | Without Lands no town can be claimed. Check the console for a Lands error |
+| The smith says paying doesn't work | Run `/femtowns` and look at the Money line. You need VaultUnlocked and an economy that works with it |
 | `/femtowns` is an unknown command, also for ops | Give yourself `femtowns.admin` |
 | Every command is red while typing, and the console says `Invalid argument type` | A plugin on the server is too old for this Minecraft version, so the game never gets the command list. LuckPerms before 5.5.98 does this to ops on 26.4 |
 | There are no camps | They only appear in new land, made after FemTowns was installed. `/femtowns` says if the data pack didn't load |

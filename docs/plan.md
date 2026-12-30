@@ -75,22 +75,25 @@ Lands uses Settlement, Hamlet, Village, Town, Borough and City for its own level
 - **R2 Dying.** Monsters can kill them, but they're back at home after 30 minutes. The mayor can't die, and players can't hurt any of them.
 - **R3 Trades** are fixed per job and stage in `trades.yml`, with a stock that refills over time.
 - **R4 Horses** are decoration. A horse trader comes with the Township.
+- **R5 The smith** repairs what you hold, for money, from Township on. Built, see [the settings](configuration.md#configyml). He gets his villager with the others.
+- **R6 The trader** is in every town. He sells building, garden and other odd things for money, with new picks every Monday and a limited stock. He never buys anything.
 
 ### Workers (milestone 6)
 
-- **W1 What they do.** A worker slowly fills a storage and stops when it's full, after about a day. Click them to see and take what's there.
+- **W1 What they do.** A worker slowly fills a storage and stops when it's full, after three days. Click them to see and take what's there.
 - **W2 Counting time.** What a worker made is worked out when you look, from the time since the last visit. Nothing runs in the background and a restart loses nothing.
-- **W3 Picking them.** One worker at Homestead, two at Township, three at Market Town. The founder chooses which.
+- **W3 Picking them.** One worker at Homestead, two at Township, three at Market Town. The founder chooses which, but only one of each kind.
 - **W4 `workers.yml`** sets what they make, how much per day, from which stage, and how they look.
 - **W5 Dead workers** make nothing until they're back.
+- **W6 Their pay** is the town's weekly upkeep, so they don't need food. If the upkeep isn't paid, they stop.
 
-| Worker | Makes | Full storage |
+| Worker | Makes | Per day |
 | --- | --- | --- |
-| Lumberjack | One kind of log | 64 |
-| Farmer | Wheat, carrots or potatoes | 96 |
-| Fisher | Cod and salmon | 32 |
-| Mason | Cobblestone | 128 |
-| Shepherd | Wool | 32 |
+| Lumberjack | Oak, birch or spruce logs | 16 |
+| Farmer | Wheat, carrots or potatoes | 32 |
+| Fisher | Cod and salmon | 8 |
+| Mason | Cobblestone | 64 |
+| Shepherd | Wool | 16 |
 
 Never ores, enchantments or boss drops.
 
@@ -125,6 +128,7 @@ All under `/femtowns`, with the permission `femtowns.admin`, which is off by def
 | `info` | About the camp you're standing in. Towns come in 3 | ✅ 2 |
 | `tp <camp>` | Takes you there. Towns come in 3 | ✅ 2 |
 | `findcamp` | Takes you to a camp in land nobody has been to | ✅ 2 |
+| `testsmith [market]` | Tries the smith, for real money, until there are towns | ✅ 5 |
 | `spawncamp` | Puts a camp where you stand, for events and testing | ✅ 2 |
 | `removecamp <camp>` | Takes an unclaimed camp off the list and removes its villagers and horses | ✅ 2 |
 | `list [page]` | Every town: founder, stage, place, when the founder was last online | 3 |
@@ -174,7 +178,6 @@ Towns take money out of the economy and never pay any. No trade may cost less th
 
 | Question | Needed before | Suggestion |
 | --- | --- | --- |
-| How do workers stay fair, when the shop buys logs and cobblestone? | Milestone 6 | They need food to work, and amounts stay low |
 | How does the SMP's villager reroll skip town villagers? | Milestone 5 | A tag it can check |
 | What's the Market Town perk? | Milestone 7 | None yet |
 
