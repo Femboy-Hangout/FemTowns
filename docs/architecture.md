@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.4.0)
+## What exists (0.12.0)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -22,10 +22,23 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `lands/CampClaims.kt` | Keeps the land around a camp free in Lands, except for FemTowns itself |
 | `towns/Town.kt`, `towns/TownRegistry.kt` | What a town is, which names are allowed, and the list of them |
 | `towns/Claiming.kt` | Buying and giving up, and what happens when the server stops halfway |
+| `towns/Upgrades.kt` | Handing in, paying to grow, building, the colour, and what happens when the server stops halfway |
+| `towns/TownUpkeep.kt` | Looks at the clock every minute: takes the weekly upkeep, pauses towns, tells the founder and staff. Also filling the purse, and what happens when the server stops halfway |
+| `towns/Clearing.kt` | Clears the yards of a town that was given up, 3 days later |
+| `towns/YardGuard.kt` | Founders and helpers build in their yard and nowhere else, and nothing crosses its edge |
+| `towns/Steps.kt` | What buying and growing share: doing something on the player's thread, and the pauses for the crash tests |
 | `towns/TownAccess.kt` | Lets founders and helpers into the land on every join |
 | `towns/TownActions.kt` | Changes a founder and staff can both make, with all the checks |
 | `towns/TownMenu.kt`, `towns/TownCommand.kt` | The Camp Leader, the Mayor and `/town` |
 | `towns/TownStaff.kt` | Towns in `/femtowns` and the staff menu |
+| `buildings/Layout.kt` | The town map: which spot belongs to which building or yard, and who can build where |
+| `buildings/Ground.kt`, `buildings/Turn.kt`, `buildings/Paths.kt` | How high a building stands on a hill, which way it faces, and the paths to the doors, the corners and the gate |
+| `buildings/BuildingPlacer.kt` | Puts buildings and paths in the world, a few blocks per tick, and checks them |
+| `buildings/Construction.kt` | Everything a stage puts around a camp, one building after the other |
+| `buildings/Builds.kt` | What stands around each camp: the stage, the colour, the kind of land and the height of every building. Saved by camp, because it stays when a town is given up |
+| `buildings/BuildingTest.kt` | `/femtowns buildtest` |
+| `buildings/HandIn.kt`, `buildings/Upkeep.kt` | Rules for materials and upkeep |
+| `buildings/YardCopy.kt` | What the ground of a yard was like, so clearing it can put that back |
 | `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
 | `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
 | `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java. The chest has the same style as the menus of FemItems |
@@ -34,6 +47,13 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `economy/Money.kt` | Taking and giving money, and `buy`: pay, do something small, or get your money back |
 | `economy/ServerMoney.kt`, `economy/VaultBridge.kt` | The same through VaultUnlocked. Only the bridge names its classes |
 | `residents/Smith.kt`, `residents/RepairPrices.kt` | The smith, and what he asks |
+| `residents/Goods.kt` | `trades.yml`, and which goods a town has in a week. That's worked out from the town and the week, so nothing is saved for it |
+| `residents/Trader.kt`, `residents/Sales.kt` | Selling them, the stock, and giving what someone was buying when the server crashed |
+| `residents/Innkeeper.kt` | Meals |
+| `workers/Worker.kt` | What a worker is, what they made in some time, and `workers.yml` |
+| `workers/Workers.kt` | Their menus, picking one, and taking what they made |
+| `workers/Parcels.kt` | What's on its way from a worker to a player, so a crash never loses or doubles it |
+| `storage/Receipts.kt` | What a player got lately, saved in the same file as their inventory |
 | `storage/Database.kt` | The H2 database on its own thread, with upgrades |
 | `lands/LandsTowns.kt` | The only class that changes anything in Lands: creating, protecting, giving access to and deleting a town's land |
 | `lands/LandNames.kt` | Names Lands accepts, also from Bedrock names |
@@ -46,14 +66,12 @@ Packages under `dev.femtowns.plugin`, split by feature like FemItems. The class 
 
 | Package | Milestone | What belongs there |
 | --- | --- | --- |
-| `buildings` | 4 | `Layout`, `BuildingPlacer`, `YardGuard`, `Upgrades` |
-| `residents` | 5 | `Residents`, `ResidentGuard`, `ResidentClicks`, `Trades` |
-| `workers` | 6 | `Worker`, `WorkerStorage`, `WorkerMenu` |
-| `placeholders` | 7 | `TownsExpansion` |
+| `residents` | 5 | More villagers with a job |
+| `placeholders` | 7 | More in `TownsExpansion`. It only reads memory, because scoreboards ask all the time and from any thread |
 
-Rules like "how much did this worker make?" (`WorkerStorage`) take plain values and give an answer, so unit tests can check them without a server.
+Rules like "how much did this worker make?" (`Worker.settled`) take plain values and give an answer, so unit tests can check them without a server.
 
-Files in `src/main/resources/`: `paper-plugin.yml`, `config.yml`, `messages.yml`, and later `trades.yml`, `workers.yml`, `layouts/<style>.yml`, and `femtowns_datapack/` with the camps and buildings.
+Files in `src/main/resources/`: `paper-plugin.yml`, `config.yml`, `messages.yml`, `trades.yml`, `workers.yml`, and `femtowns_datapack/` with the camps and buildings.
 
 ## Camps
 
@@ -109,8 +127,64 @@ At the next start, `CLAIMING` is undone and `PAYING` is finished: a free camp is
 
 - `TownRegistry.reserve` checks everything that can't be true twice (the camp, the name, one town per player, the most on the server) in one go.
 - The database writes to the disk on every commit (`WRITE_DELAY=0`). H2 normally waits up to half a second.
-- `-Dfemtowns.pause-at=<step>` makes `Claiming` wait there for 30 seconds. `TownCrashIT` uses it to kill the server at that point.
+- `-Dfemtowns.pause-at=<step>` makes `Claiming` wait there for 30 seconds. `TownCrashIT` uses it to kill the server at that point. `-Dfemtowns.fail-at=<step>` makes saving fail there.
 - Lands can lose a land in a crash. `Claiming.remakeLand` makes it again, but needs the founder online, because Lands does.
+
+## Placing buildings
+
+- `BuildingPlacer.build(site)` skips blocks that are right already. After a restart, call it again with the same `Site` and it finishes the job. Crops that grew and soil that got wet count as right.
+- Save the `level` of a site before building starts. Afterwards the ground can't tell anymore.
+- Blocks are placed without physics, in this order: clear from the top, foundation, solid blocks, what hangs on them, water.
+- The chunks stay loaded while it works, also with nobody near. The next step often starts before the last one lets go, so `BuildingPlacer` counts who still needs a chunk. On Folia it waits until one region has them all.
+- Players, pets, villagers, boats and armor stands on the spot go to the campfire first.
+- Trees that lose their trunk to a building or path are taken away too, and their leaves fall. Wood without natural leaves is never touched: a player may have built it.
+- The files are described in [Buildings](buildings.md).
+
+## Growing a town
+
+1. The land and the heights are worked out and saved in `ft_builds`.
+2. `PAYING` is saved, then the money is taken.
+3. `BUILDING` and the new stage are saved. The yard opens now.
+4. The buildings go up, and then it's a normal town again.
+
+The town stays `ACTIVE` all the time, so protection and `/town` keep working. `Upgrades.recover` ends what was left halfway: from `PAYING` on it always grows. While a town grows it can't be given up.
+
+Lands can only let someone build in a whole land. So `YardGuard` refuses everything outside the yard, and has to be registered before `TownAccess` gives anyone the right to build.
+
+## Workers
+
+Nothing runs in the background. A worker has `since`, `stored` and what they make, and `Worker.settled` works out the rest when someone looks. Looking saves nothing.
+
+- They're saved with the town, in the same go as every other change to it.
+- Every change to a town's upkeep has to go through `Town.with`: it skips the time the town was paused.
+- The villagers are `worker1` to `worker5` in `CampFolk`, by place and not by job, so one without a job is there too.
+
+**Giving items** is all or nothing, also in a crash:
+
+1. In one transaction the items leave the storage and a parcel is written down (`ft_parcels`).
+2. On the player's thread they get the items and a receipt, and are saved. Inventory and receipt are in the same file.
+3. The parcel is crossed out.
+
+When someone joins and still has a parcel, the receipt says if they have it already. The trader does it the same way.
+
+## Someone in a building
+
+`Post` says who has which place: the smith at 6, 9 in the smithy's file, the stablehand and three horses in the stable's, the guard in front of the tower, and the explorer in the middle of the market. `CampFolk` looks after them separately from everyone at the fire, on the building's own region, with the height from `ft_builds`.
+
+- While the builders are at work nobody is made there. Whoever is in the way of a building and belongs to a town is deleted, and comes back when it's done.
+- The buildings stay when a town is given up, so `CampFolk` keeps looking there, and takes away who shouldn't be there anymore.
+
+## Selling
+
+`Selling` does the paying for the trader and the stable: save the sale, take the money, give it with a receipt, finish the sale. After a crash `handOver` gives what's still owed. A seller only says what it is and who may have it.
+
+Horses are worked out from the town and the week (`Mount.of`), so only what's sold is saved, in `ft_sales` as `horse:1` to `horse:3`. `horse:0` is a founder's free one, and that row is never deleted. A horse is sold as an item, because items are saved with the player and horses with the land.
+
+## The explorer
+
+`Explorer` asks `StructureSearch` for a place, saves it in `ft_tips` with `Tips`, and only then takes the money. So a crash in between gives a free tip, and never the other way round.
+
+The game's own search freezes the server when there's nothing near. The game puts at most one structure of a set in every square of so many chunks (`spacing`), so `StructureSearch` asks about one square at a time, for at most 2 milliseconds a tick, on the town's region. One look can take longer. There's only one search at a time on the whole server. The console says how long it took. `spacing` is copied from the game's structure sets: when a new version or data pack changes it, squares are missed or looked at twice, but nothing breaks. Whether land has been made is asked from another thread, because Folia waits for that.
 
 ## The smith
 
@@ -127,6 +201,6 @@ At the next start, `CLAIMING` is undone and `PAYING` is finished: a free camp is
 | VaultUnlocked and an economy | Yes, for the smith and to claim towns (milestone 3) | Payments. Its plugin name is `Vault`. Never bundled |
 | Floodgate | **Yes, FemTowns doesn't load without it** | Bedrock forms (Cumulus) |
 | Geyser-Spigot | No | A second way to send forms, if it's on the same server. Never make it required: on the SMP it only runs on the proxy |
-| PlaceholderAPI | No | Placeholders (milestone 7) |
+| PlaceholderAPI | No | [Placeholders](placeholders.md) |
 
 H2 is bundled in the jar, as in FemQuests.

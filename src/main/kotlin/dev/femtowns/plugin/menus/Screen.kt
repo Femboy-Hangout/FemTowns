@@ -32,7 +32,13 @@ class Button(
 /** Which page this is, counted from 0. */
 class Pages(val page: Int, val count: Int, val open: (Int) -> Unit)
 
-/** [tools] are about the menu itself, like "Find a new one", and sit in the bottom row. */
+/** Something to read, as its own item in a chest. */
+class Fact(val icon: Material, val text: Component)
+
+/**
+ * [tools] are about the menu itself, like "Find a new one", and sit in the bottom row. [facts] are for a page without
+ * buttons: a chest hides [text] behind one icon, so it looks empty without them. A form shows [text] and skips these.
+ */
 class Choices(
     override val title: Component,
     override val text: List<Component>,
@@ -40,6 +46,7 @@ class Choices(
     val icon: Material = Material.BOOK,
     val tools: List<Button> = emptyList(),
     val pages: Pages? = null,
+    val facts: List<Fact> = emptyList(),
     onBack: (() -> Unit)? = null,
 ) : Screen {
     val previous = pages?.takeIf { it.page > 0 }?.let { Button(Messages.text("menu.previous"), Material.SPECTRAL_ARROW) { it.open(it.page - 1) } }
@@ -52,6 +59,7 @@ class Choices(
     init {
         require(buttons.size <= MOST) { "A menu fits $MOST buttons, not ${buttons.size}" }
         require(tools.size <= MOST_TOOLS) { "A menu fits $MOST_TOOLS tools, not ${tools.size}" }
+        require(facts.isEmpty() || buttons.isEmpty() && facts.size <= MOST_FACTS) { "Facts need one row for themselves" }
         require(all.isNotEmpty()) { "A menu needs something to press" }
     }
 
@@ -59,6 +67,7 @@ class Choices(
         /** Four rows of seven, inside the border of a chest. */
         const val MOST = 28
         const val MOST_TOOLS = 3
+        const val MOST_FACTS = 7
     }
 }
 

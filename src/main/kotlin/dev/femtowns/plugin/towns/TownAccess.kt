@@ -51,7 +51,7 @@ class TownAccess(private val plugin: Plugin, private val towns: TownRegistry, pr
 
     private fun give(player: Player, town: Town): Boolean {
         val land = town.land?.let { ULID.fromString(it) }
-        if (land != null && lands.exists(land)) return lands.giveAccess(player, land, build = false)
+        if (land != null && lands.exists(land)) return lands.giveAccess(player, land, build = town.stage > 1)
         // It tries again by itself, and then the land is there.
         if (town.isFounder(player.uniqueId)) claiming.remakeLand(town, player)
         return false

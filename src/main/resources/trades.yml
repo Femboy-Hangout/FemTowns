@@ -1,0 +1,64 @@
+# What the trader in every town sells, for money. He never buys anything.
+# Every Monday he gets new goods, different ones in every town. Edit, then run /femtowns reload.
+# That can change what he has this week too.
+#
+# Only put things in here that nobody can sell again for more, also not after crafting or smelting them.
+
+# How many different goods a camp's trader has. One more for every stage the town grows.
+goods-in-a-camp: 3
+# How often he sells each of them in a week, and how often one player can buy the same.
+stock: 5
+per-player: 2
+
+# item: a list means he has one of them that week. amount: 1 if it's not there.
+goods:
+  packed-ice: { item: packed_ice, amount: 16, price: 60 }
+  blue-ice: { item: blue_ice, amount: 8, price: 120 }
+  slimeballs: { item: slime_ball, amount: 16, price: 100 }
+  coral: { item: [tube_coral_block, brain_coral_block, bubble_coral_block, fire_coral_block, horn_coral_block], amount: 16, price: 100 }
+  spore-blossoms: { item: spore_blossom, amount: 4, price: 100 }
+  big-dripleaf: { item: big_dripleaf, amount: 8, price: 60 }
+  mycelium: { item: mycelium, amount: 16, price: 100 }
+  pointed-dripstone: { item: pointed_dripstone, amount: 16, price: 50 }
+  honey-blocks: { item: honey_block, amount: 8, price: 100 }
+  nautilus-shells: { item: nautilus_shell, amount: 4, price: 150 }
+  mud-bricks: { item: mud_bricks, amount: 32, price: 50 }
+  prismarine-bricks: { item: prismarine_bricks, amount: 16, price: 100 }
+  purpur: { item: purpur_block, amount: 16, price: 80 }
+  end-stone-bricks: { item: end_stone_bricks, amount: 16, price: 60 }
+  crying-obsidian: { item: crying_obsidian, amount: 8, price: 100 }
+  resin-bricks: { item: resin_bricks, amount: 16, price: 80 }
+  flowering-azaleas: { item: flowering_azalea, amount: 4, price: 50 }
+  pale-hanging-moss: { item: pale_hanging_moss, amount: 8, price: 50 }
+  firefly-bushes: { item: firefly_bush, amount: 8, price: 50 }
+  pitcher-plants: { item: pitcher_plant, amount: 2, price: 100 }
+  torchflowers: { item: torchflower, amount: 2, price: 100 }
+  wither-roses: { item: wither_rose, amount: 4, price: 200 }
+  cobwebs: { item: cobweb, amount: 8, price: 80 }
+  axolotl: { item: axolotl_bucket, price: 150 }
+  tropical-fish: { item: tropical_fish_bucket, price: 75 }
+  frogspawn: { item: frogspawn, amount: 2, price: 100 }
+  pottery-sherd:
+    item: [angler_pottery_sherd, archer_pottery_sherd, arms_up_pottery_sherd, blade_pottery_sherd, brewer_pottery_sherd, burn_pottery_sherd,
+      danger_pottery_sherd, explorer_pottery_sherd, flow_pottery_sherd, friend_pottery_sherd, guster_pottery_sherd, heart_pottery_sherd,
+      heartbreak_pottery_sherd, howl_pottery_sherd, miner_pottery_sherd, mourner_pottery_sherd, plenty_pottery_sherd, prize_pottery_sherd,
+      scrape_pottery_sherd, sheaf_pottery_sherd, shelter_pottery_sherd, skull_pottery_sherd, snort_pottery_sherd]
+    price: 150
+
+# Only in a Market Town: one of these every week, and only one to sell.
+rare:
+  sniffer-egg: { item: sniffer_egg, price: 750 }
+  heart-of-the-sea: { item: heart_of_the_sea, price: 2500 }
+  sponges: { item: sponge, amount: 4, price: 500 }
+  creeper-head: { item: creeper_head, price: 750 }
+  armor-trim:
+    item: [bolt_armor_trim_smithing_template, coast_armor_trim_smithing_template, dune_armor_trim_smithing_template, eye_armor_trim_smithing_template,
+      flow_armor_trim_smithing_template, host_armor_trim_smithing_template, raiser_armor_trim_smithing_template, rib_armor_trim_smithing_template,
+      sentry_armor_trim_smithing_template, shaper_armor_trim_smithing_template, silence_armor_trim_smithing_template, snout_armor_trim_smithing_template,
+      spire_armor_trim_smithing_template, tide_armor_trim_smithing_template, vex_armor_trim_smithing_template, ward_armor_trim_smithing_template,
+      wayfinder_armor_trim_smithing_template, wild_armor_trim_smithing_template]
+    price: 1500
+  music-disc:
+    item: [music_disc_13, music_disc_cat, music_disc_blocks, music_disc_chirp, music_disc_far, music_disc_mall, music_disc_mellohi, music_disc_stal,
+      music_disc_strad, music_disc_ward, music_disc_11, music_disc_wait, music_disc_otherside, music_disc_relic, music_disc_creator, music_disc_precipice]
+    price: 500

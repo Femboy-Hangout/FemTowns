@@ -1,6 +1,7 @@
 package dev.femtowns.plugin.camps
 
 import dev.femtowns.plugin.Messages
+import dev.femtowns.plugin.buildings.Post
 import dev.femtowns.plugin.lands.TownArea
 import dev.femtowns.plugin.towns.Town
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
@@ -25,6 +26,7 @@ import org.bukkit.event.block.BlockIgniteEvent
 import org.bukkit.event.block.BlockPistonExtendEvent
 import org.bukkit.event.block.BlockPistonRetractEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.entity.EntityBreedEvent
 import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.EntityExplodeEvent
@@ -46,10 +48,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Nobody can change a camp, hurt its villagers or take its horses, also not once it's a town. Staff in creative can build.
- * [onLeader] is what happens when someone talks to the leader.
+ * [onLeader] is what happens when someone talks to the leader, and [onJob] when it's someone with a job in a town.
  */
 class CampGuard(
     private val camps: CampRegistry, private val folk: CampFolk, private val townOf: (Int) -> Town?, private val onLeader: (Player, Camp) -> Unit,
+    private val onJob: (Player, Town, String) -> Unit,
 ) : Listener {
     private val lastTold = ConcurrentHashMap<UUID, ConcurrentHashMap<String, Long>>()
     private val lastBuild = ConcurrentHashMap<UUID, Long>()
@@ -62,7 +65,7 @@ class CampGuard(
         val camp = camp(block) ?: return
         if (player != null && mayBuild(player)) return
         event.isCancelled = true
-        if (player != null) tell(player, if (townOf(camp.id) == null) "camps.protected" else "town.no-building")
+        if (player != null) tell(player, if (townOf(camp.id) == null) "camps.protected" else "yard.camp")
     }
 
     /** The same message at most once a second, because holding a button sends many clicks and Bedrock can send one tap twice. */
@@ -191,8 +194,13 @@ class CampGuard(
 
     private fun talk(player: Player, entity: Entity) {
         val camp = folk.campOf(entity)?.let(camps::get) ?: return
-        if (folk.isLeader(entity)) once(player, "leader") { onLeader(player, camp) }
-        else tell(player, if (townOf(camp.id) == null) "camps.traveller-says" else "town.resident-says")
+        val role = folk.roleOf(entity) ?: return
+        val town = townOf(camp.id)?.takeIf { it.state == Town.State.ACTIVE }
+        when {
+            role == CampFolk.LEADER -> once(player, role) { onLeader(player, camp) }
+            town == null -> tell(player, "camps.traveller-says")
+            role == CampFolk.TRADER || role == CampFolk.INNKEEPER || CampFolk.placeOf(role) != null || Post.of(role) != null -> once(player, role) { onJob(player, town, role) }
+        }
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -212,6 +220,10 @@ class CampGuard(
 
     @EventHandler(ignoreCancelled = true)
     fun changingJob(event: VillagerCareerChangeEvent) { if (folk.campOf(event.entity) != null) event.isCancelled = true }
+
+    /** They can't pick up food, so this shouldn't happen anyway. */
+    @EventHandler(ignoreCancelled = true)
+    fun breeding(event: EntityBreedEvent) { if (folk.campOf(event.mother) != null || folk.campOf(event.father) != null) event.isCancelled = true }
 
     /** Those of a camp that staff removed while nobody was near. */
     @EventHandler

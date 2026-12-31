@@ -50,7 +50,10 @@ class TownsIT {
         val offer = scenes.talkToLeader(founder, first, "Traveller camp", tap = true)
         // What do I get, the last stage, and back twice.
         val stages = scenes.press(founder, offer, 13, "four stages")
+        val items = founder.receivedItemCount()
         val town = scenes.press(founder, stages, 14, "Market Town")
+        // Everything about it as its own item, not only in the lore of one icon.
+        founder.awaitItemMatching("the upkeep on its own", items) { it.toString().contains("upkeep", ignoreCase = true) && "Costs" !in it.toString() }
         scenes.press(founder, scenes.press(founder, town, 18, "four stages"), 18, "Traveller camp")
         // Money, bread and hours, and no button to go on.
         val check = scenes.press(founder, scenes.talkToLeader(founder, first, "Traveller camp"), TownScenes.BUY, "Buy this camp")
@@ -179,10 +182,10 @@ class TownsIT {
     }
 
     private fun names(founder: FakePlayerClient) {
-        // Stages, helpers, name, give up: four in the middle.
+        // Grow, stages, helpers, name, give up: five in the middle.
         val menu = openTown(founder, "Elm Hill")
         var dialogs = founder.dialogCount()
-        founder.clickContainerSlot(menu, 13)
+        founder.clickContainerSlot(menu, 14)
         val window = founder.awaitDialog(dialogs)
         dialogs = founder.dialogCount()
         founder.pressDialogButton(window, "yes", mapOf("text" to "h1tler"))
@@ -192,7 +195,7 @@ class TownsIT {
         scenes.heard(founder, chat, "called Low Town now")
         val second = openTown(founder, "Low Town")
         val since = founder.chatCount()
-        founder.clickContainerSlot(second, 13)
+        founder.clickContainerSlot(second, 14)
         scenes.heard(founder, since, "again in 7 day")
     }
 

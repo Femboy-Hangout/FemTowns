@@ -19,8 +19,9 @@ import java.util.logging.Logger
 /** Repairs what a player holds, for money. Enchantments, the name and what an anvil asks later stay as they were. */
 @Suppress("UnstableApiUsage")
 class Smith(private val menus: Menus, private val money: Money, private val logger: Logger, private val prices: () -> RepairPrices) {
-    /** On the player's own thread. [discount] is in percent. */
-    fun open(player: Player, discount: Int = 0) {
+    /** On the player's own thread. [discount] is in percent. [isOpen] is asked again when they pay. */
+    fun open(player: Player, discount: Int = 0, isOpen: () -> Boolean = { true }) {
+        if (!isOpen()) return player.sendMessage(Messages.text("smith.closed"))
         val item = player.inventory.itemInMainHand
         val problem = when {
             item.isEmpty -> "smith.empty-hand"
@@ -44,7 +45,7 @@ class Smith(private val menus: Menus, private val money: Money, private val logg
             ),
             yes = Messages.text("smith.yes-button", "price" to money.format(price)),
             no = Messages.text("smith.no-button"),
-            onYes = { repair(player, seen, price) },
+            onYes = { if (isOpen()) repair(player, seen, price) else player.sendMessage(Messages.text("smith.closed")) },
         ))
     }
 

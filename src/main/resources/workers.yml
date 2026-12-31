@@ -1,0 +1,18 @@
+# What the workers of a town make. A Homestead has one worker, a Township two and a Market Town all five.
+# The founder picks which. Edit, then run /femtowns reload.
+#
+# They get paid from the town's upkeep, see config.yml. Only put things in here that nobody gets rich from: never ores.
+
+# A worker stops when the storage has this many days of work in it.
+storage-days: 3
+# Days between changing one worker for another. The first change can be right away.
+days-between-changes: 7
+
+# makes: the founder picks one of these, and can change it any time. 7 at most.
+# a-day: how many of them.
+workers:
+  lumberjack: { makes: [oak_log, birch_log, spruce_log], a-day: 16 }
+  farmer: { makes: [wheat, carrot, potato], a-day: 32 }
+  fisher: { makes: [cod, salmon], a-day: 8 }
+  mason: { makes: [cobblestone], a-day: 64 }
+  shepherd: { makes: [white_wool], a-day: 16 }

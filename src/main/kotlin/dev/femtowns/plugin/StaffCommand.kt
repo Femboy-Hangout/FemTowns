@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.tree.LiteralCommandNode
 import dev.femtowns.plugin.bedrock.BedrockForms
+import dev.femtowns.plugin.buildings.Land
 import dev.femtowns.plugin.camps.CampStaff
 import dev.femtowns.plugin.menus.Button
 import dev.femtowns.plugin.menus.Choices
@@ -16,6 +17,7 @@ import dev.femtowns.plugin.menus.TextInput
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
 import net.kyori.adventure.text.Component
+import org.bukkit.DyeColor
 import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.command.ConsoleCommandSender
@@ -48,6 +50,7 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
                 player(context)?.let { plugin.smith.open(it, plugin.settings.smith.marketTownDiscount) }
             }))
         .then(landTest())
+        .then(buildTest())
         .then(Commands.literal("menu").runs { context ->
             player(context)?.let { player -> camps(context)?.menu(player) }
         })
@@ -83,6 +86,24 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
 
     private fun camps(context: CommandContext<CommandSourceStack>): CampStaff? = plugin.campStaff
         ?: null.also { context.source.sender.sendMessage(Messages.chat("admin.camps.not-without-database")) }
+
+    /** In a town it only checks what's there. */
+    private fun buildTest(): LiteralArgumentBuilder<CommandSourceStack> {
+        val test = Commands.literal("buildtest")
+        val number = number()
+        for (land in Land.entries) number.then(Commands.literal(land.name.lowercase()).runs { buildTest(it, land, "light_blue") }.also { node ->
+            for (colour in DyeColor.entries.map { it.name.lowercase() }) node.then(Commands.literal(colour).runs { buildTest(it, land, colour) })
+        })
+        return test.then(number)
+    }
+
+    private fun buildTest(context: CommandContext<CommandSourceStack>, land: Land, colour: String) {
+        val number = IntegerArgumentType.getInteger(context, "number")
+        val camp = plugin.campStaff?.camp(number)
+        val sender = context.source.sender
+        if (camp == null) sender.sendPlainMessage("[FemTowns] There's no camp $number")
+        else plugin.buildingTest.run(sender, camp, land, colour)
+    }
 
     private fun landTest(): LiteralArgumentBuilder<CommandSourceStack> {
         val landTest = Commands.literal("landtest").runs { landTest(it) }

@@ -30,6 +30,11 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    # For %femtowns_...% on the scoreboard and tab list.
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   femtowns.camps:
     description: Allows /camps.

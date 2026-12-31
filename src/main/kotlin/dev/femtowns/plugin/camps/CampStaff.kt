@@ -24,6 +24,8 @@ import kotlin.math.roundToInt
 class CampStaff(private val plugin: FemTownsPlugin, private val camps: CampRegistry, private val folk: CampFolk, private val watcher: CampWatcher) {
     fun numbers(): List<Int> = plugin.server.worlds.flatMap { camps.inWorld(it.uid) }.map { it.id }
 
+    fun camp(number: Int): Camp? = camps.get(number)?.takeUnless { it.removed }
+
     fun counts(): Pair<Int, Int> = plugin.server.worlds.flatMap { camps.inWorld(it.uid) }.let { all -> all.size to all.count { it.foundBy != null } }
 
     val works get() = watcher.structure != null

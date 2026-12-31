@@ -37,6 +37,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.inventory.ClickItemAction
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.ContainerActionType
 import org.geysermc.mcprotocollib.protocol.data.game.item.HashedStack
 import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack
+import org.geysermc.mcprotocollib.protocol.data.game.item.component.DataComponentTypes
 import org.geysermc.mcprotocollib.protocol.data.game.setting.ChatVisibility
 import org.geysermc.mcprotocollib.protocol.data.game.setting.ParticleStatus
 import org.geysermc.mcprotocollib.protocol.data.game.setting.SkinPart
@@ -476,6 +477,19 @@ class FakePlayerClient(
         send(ServerboundContainerClickPacket(0, -1, -999, ContainerActionType.CLICK_ITEM, ClickItemAction.LEFT_CLICK, null, HashMap<Int, HashedStack>() as Map<Int, HashedStack>))
         awaitSlotUpdate("their whole inventory", since) { it.containerId == 0 && it.slot == LAST_OWN_SLOT }
         return slotUpdatesSince(since).filter { it.containerId == 0 }.associate { it.slot to (it.item?.amount ?: 0) }.values.sum()
+    }
+
+    /** The slot of the button in [screen] with this name on it. Pages change, so it's better to look than to count. */
+    fun slotOf(screen: OpenedScreen, label: String): Int {
+        val deadline = System.currentTimeMillis() + 5000
+        while (true) {
+            val names = slotUpdatesSince(0).filter { it.containerId == screen.id }.associate { it.slot to it.item }.mapValues { (_, item) ->
+                (item?.dataComponentsPatch?.get(DataComponentTypes.CUSTOM_NAME) as? Component)?.let(PlainTextComponentSerializer.plainText()::serialize).orEmpty()
+            }
+            names.entries.firstOrNull { (slot, name) -> slot in 9 until 54 && label in name }?.let { return it.key }
+            if (System.currentTimeMillis() > deadline) throw AssertionError("$username sees no '$label' in '${screen.title}', only ${names.values.filter(String::isNotEmpty)}")
+            Thread.sleep(50)
+        }
     }
 
     /** Shift-clicks [slot] of a container screen (moves the stack to the other inventory). */

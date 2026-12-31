@@ -124,6 +124,44 @@ class Database(private val folder: File, private val upgrades: List<List<String>
                 "CREATE TABLE IF NOT EXISTS ft_players (player UUID PRIMARY KEY, left_at BIGINT, allowed BOOLEAN DEFAULT FALSE NOT NULL)",
                 "CREATE TABLE IF NOT EXISTS ft_stats (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, at BIGINT NOT NULL, what VARCHAR(32) NOT NULL, playtime_hours INT NOT NULL, balance BIGINT NOT NULL, price INT NOT NULL)",
             ),
+            // 0.5.0: growing. given is what's handed in for the next stage. grow_ is filled in from the payment until everything is built.
+            listOf(
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS given VARCHAR(500) DEFAULT '' NOT NULL",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS grow_state VARCHAR(16)",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS grow_stage INT",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS grow_price INT",
+                """
+                CREATE TABLE IF NOT EXISTS ft_builds (
+                    camp INT PRIMARY KEY, stage INT NOT NULL, spent INT NOT NULL, land VARCHAR(16), colour VARCHAR(16) NOT NULL, levels VARCHAR(500) NOT NULL
+                )
+                """,
+            ),
+            // 0.6.0: upkeep. purse_filling is money that's on its way into the purse. ft_yards is what the ground of a yard was like before anyone built there.
+            listOf(
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS upkeep_due BIGINT",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS purse BIGINT DEFAULT 0 NOT NULL",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS paused BOOLEAN DEFAULT FALSE NOT NULL",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS purse_filling INT DEFAULT 0 NOT NULL",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS weeks_told INT DEFAULT -1 NOT NULL",
+                "ALTER TABLE ft_towns ADD COLUMN IF NOT EXISTS staff_wait BIGINT DEFAULT 0 NOT NULL",
+                "ALTER TABLE ft_builds ADD COLUMN IF NOT EXISTS clear_at BIGINT",
+                "ALTER TABLE ft_builds ADD COLUMN IF NOT EXISTS clear_by UUID",
+                "ALTER TABLE ft_builds ADD COLUMN IF NOT EXISTS clear_tell VARCHAR(2000) DEFAULT '' NOT NULL",
+                "CREATE TABLE IF NOT EXISTS ft_yards (camp INT NOT NULL, plot VARCHAR(32) NOT NULL, ground BLOB NOT NULL, PRIMARY KEY (camp, plot))",
+            ),
+            // 0.7.0: what traders sold. week is the day of its Monday. A sale that isn't done yet may have been paid.
+            listOf(
+                "CREATE TABLE IF NOT EXISTS ft_sales (id BIGINT PRIMARY KEY, town INT NOT NULL, week BIGINT NOT NULL, good VARCHAR(40) NOT NULL, player UUID NOT NULL, item VARCHAR(100) NOT NULL, amount INT NOT NULL, done BOOLEAN NOT NULL)",
+            ),
+            // 0.8.0: workers. stored is what was in storage at since. A parcel is out of the storage, and its player may not have it yet.
+            listOf(
+                "CREATE TABLE IF NOT EXISTS ft_workers (town INT NOT NULL, place INT NOT NULL, kind VARCHAR(16) NOT NULL, makes VARCHAR(100) NOT NULL, stored VARCHAR(2000) NOT NULL, since BIGINT NOT NULL, changed_at BIGINT, PRIMARY KEY (town, place))",
+                "CREATE TABLE IF NOT EXISTS ft_parcels (id UUID PRIMARY KEY, player UUID NOT NULL, kind VARCHAR(16) NOT NULL, items VARCHAR(2000) NOT NULL)",
+            ),
+            // 0.11.0: where the explorers sent people.
+            listOf("CREATE TABLE IF NOT EXISTS ft_tips (id INT PRIMARY KEY, town INT NOT NULL, player UUID NOT NULL, kind VARCHAR(24) NOT NULL, x INT NOT NULL, z INT NOT NULL, at BIGINT NOT NULL)"),
+            // 0.12.0: growing is in the stats too. days is how long ago the town was bought.
+            listOf("ALTER TABLE ft_stats ADD COLUMN IF NOT EXISTS days INT DEFAULT 0 NOT NULL"),
         )
     }
 }

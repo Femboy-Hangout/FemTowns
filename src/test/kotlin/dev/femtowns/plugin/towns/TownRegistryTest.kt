@@ -1,8 +1,11 @@
 package dev.femtowns.plugin.towns
 
+import dev.femtowns.plugin.buildings.Upkeep
 import dev.femtowns.plugin.storage.Database
+import dev.femtowns.plugin.workers.Worker
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -44,6 +47,76 @@ class TownRegistryTest {
             assertEquals(listOf(bought), towns.invitesOf(robin))
             assertEquals(emptyList(), towns.helpedBy(robin))
         }
+    }
+
+    @Test
+    fun `workers are the same after a restart, and leave with the town`() {
+        val workers = mapOf(1 to Worker(Worker.Kind.MASON, "minecraft:cobblestone", mapOf("minecraft:cobblestone" to 12), 5_000), 2 to Worker(Worker.Kind.FISHER, "minecraft:cod", since = 7_000, changedAt = 6_000))
+        val town = open { towns -> towns.change(towns.buy(7).id) { it.copy(workers = workers) }.get()!! }
+        open { towns ->
+            assertEquals(town, towns.get(town.id))
+            towns.change(town.id) { it.copy(state = Town.State.GONE) }.get()
+        }
+        Database(folder).use { database ->
+            assertEquals(0, database.run { db -> db.createStatement().use { statement -> statement.executeQuery("SELECT COUNT(*) FROM ft_workers").use { it.next(); it.getInt(1) } } }.get())
+        }
+    }
+
+    @Test
+    fun `what's saved along with a change is undone with it`() = open { towns ->
+        val town = towns.buy(7)
+        assertTrue(towns.change(town.id, also = { error("full disk") }) { it.copy(paid = 9) }.isCompletedExceptionallyAfterWaiting())
+        assertEquals(500, towns.get(town.id)?.paid)
+    }
+
+    private fun java.util.concurrent.CompletableFuture<*>.isCompletedExceptionallyAfterWaiting() = runCatching { get() }.isFailure
+
+    @Test
+    fun `growing is the same after a restart`() {
+        val paying = open { towns ->
+            val town = towns.buy(7)
+            towns.change(town.id) { it.copy(given = mapOf("logs" to 12, "cobblestone" to 64)) }.get()
+            towns.change(town.id) { it.copy(growing = Town.Growing(Town.Growing.Step.PAYING, 2, 2500)) }.get()!!
+        }
+        open { towns ->
+            assertEquals(paying, towns.get(paying.id), "It's still a normal town while it grows")
+            assertEquals(emptyList(), towns.unfinished(), "Or the next start would clean the town up")
+            towns.change(paying.id) { it.copy(stage = 2, given = emptyMap(), growing = null) }.get()
+        }
+        open { towns -> assertEquals(paying.copy(stage = 2, given = emptyMap(), growing = null), towns.get(paying.id)) }
+    }
+
+    @Test
+    fun `the purse is the same after a restart`() {
+        val saved = open { towns ->
+            val town = towns.buy(7)
+            towns.change(town.id) { it.copy(stage = 2, upkeep = Upkeep(Instant.ofEpochMilli(5_000_000), purse = 450, paused = true), filling = 150, weeksTold = 3, staffWait = 77) }.get()!!
+        }
+        open { towns -> assertEquals(saved, towns.get(saved.id)) }
+    }
+
+    @Test
+    fun `a town from before growing existed still works`() {
+        Database(folder, Database.UPGRADES.take(2)).use { old -> old.run { db ->
+            db.prepareStatement("INSERT INTO ft_towns (id, camp, world, x, z, founder, founder_name, name, land_name, land, state, stage, paid, claimed_at, seen_at) VALUES (1, 7, ?, 100, 200, ?, 'Alex', 'Elm', 'Alex_Town', 'LAND', 'ACTIVE', 1, 500, 5, 6)").use {
+                it.setObject(1, world); it.setObject(2, alex); it.executeUpdate()
+            }
+        }.get() }
+        open { towns ->
+            val town = assertNotNull(towns.get(1))
+            assertEquals(Town(1, 7, world, 100, 200, alex, "Alex", "Elm", "Alex_Town", "LAND", Town.State.ACTIVE, 1, 500, 5, null, 6), town)
+            assertEquals(2, towns.change(1) { it.copy(stage = 2) }.get()?.stage)
+        }
+    }
+
+    @Test
+    fun `finds the town of a block`() = open { towns ->
+        val town = towns.buy(7)
+        // The fire is at 100, 200: chunk 6, 12, so the land goes from 64 to 143 and from 160 to 239.
+        for ((x, z) in listOf(64 to 160, 143 to 239)) assertEquals(town, towns.at(world, x, z))
+        for ((x, z) in listOf(63 to 160, 144 to 200, 100 to 240)) assertNull(towns.at(world, x, z))
+        towns.change(town.id) { it.copy(state = Town.State.GONE) }.get()
+        assertNull(towns.at(world, 100, 200))
     }
 
     @Test
@@ -134,5 +207,16 @@ class TownRegistryTest {
             towns.usedAllowance(alex)
         }
         open { assertEquals(false, it.isAllowed(alex)) }
+    }
+
+    @Test
+    fun `what people had when they bought and grew is saved, but not who they are`() = Database(folder).use { database ->
+        val towns = TownRegistry(database) { true }
+        towns.saveStats("claim", 6, 800, 500).get()
+        towns.saveStats("stage-2", 20, 4000, 2500, days = 9).get()
+        val rows = database.run { db -> db.createStatement().use { it.executeQuery("SELECT what, playtime_hours, balance, price, days FROM ft_stats ORDER BY id").use { rows ->
+            generateSequence { if (rows.next()) (1..5).joinToString { column -> rows.getString(column) } else null }.toList()
+        } } }.get()
+        assertEquals(listOf("claim, 6, 800, 500, 0", "stage-2, 20, 4000, 2500, 9"), rows)
     }
 }

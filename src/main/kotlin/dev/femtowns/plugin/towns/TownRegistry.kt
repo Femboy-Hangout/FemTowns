@@ -1,7 +1,13 @@
 package dev.femtowns.plugin.towns
 
+import dev.femtowns.plugin.buildings.Pairs
+import dev.femtowns.plugin.buildings.Upkeep
+import dev.femtowns.plugin.lands.ChunkPos
+import dev.femtowns.plugin.lands.TownArea
 import dev.femtowns.plugin.storage.Database
+import dev.femtowns.plugin.workers.Worker
 import java.sql.Connection
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -17,6 +23,9 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
 
     private val byId = ConcurrentHashMap<Int, Town>()
     private val byCamp = ConcurrentHashMap<Int, Int>()
+    private data class Spot(val world: UUID, val x: Int, val z: Int)
+    /** Asked for every block that changes, so it has to be quick. */
+    private val byChunk = ConcurrentHashMap<Spot, Int>()
     private val past = ConcurrentHashMap<UUID, Past>()
     private val lastId = AtomicInteger()
     /** Two players asking for the last free town, the same name or the same camp get their answer one after the other. */
@@ -25,9 +34,14 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
     init {
         database.run { db ->
             val helpers = HashMap<Int, MutableList<Town.Helper>>()
+            val workers = HashMap<Int, MutableMap<Int, Worker>>()
             db.createStatement().use { statement ->
                 statement.executeQuery("SELECT town, player, name, accepted FROM ft_helpers ORDER BY at").use { rows ->
                     while (rows.next()) helpers.getOrPut(rows.getInt(1), ::ArrayList) += Town.Helper(rows.getObject(2, UUID::class.java), rows.getString(3), rows.getBoolean(4))
+                }
+                statement.executeQuery("SELECT town, place, kind, makes, stored, since, changed_at FROM ft_workers ORDER BY place").use { rows ->
+                    while (rows.next()) workers.getOrPut(rows.getInt(1), ::LinkedHashMap)[rows.getInt(2)] =
+                        Worker(Worker.Kind.valueOf(rows.getString(3)), rows.getString(4), Pairs.read(rows.getString(5)), rows.getLong(6), rows.getLong(7).takeUnless { rows.wasNull() })
                 }
                 statement.executeQuery("SELECT * FROM ft_towns").use { rows ->
                     while (rows.next()) {
@@ -40,7 +54,11 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
                             founder = rows.getObject("founder", UUID::class.java), founderName = rows.getString("founder_name"), name = rows.getString("name"),
                             landName = rows.getString("land_name"), land = rows.getString("land"), state = state, stage = rows.getInt("stage"),
                             paid = rows.getInt("paid"), claimedAt = rows.getLong("claimed_at"), renamedAt = rows.getLong("renamed_at").takeUnless { rows.wasNull() },
-                            seenAt = rows.getLong("seen_at"), helpers = helpers[id].orEmpty(),
+                            seenAt = rows.getLong("seen_at"), helpers = helpers[id].orEmpty(), given = Pairs.read(rows.getString("given")),
+                            growing = rows.getString("grow_state")?.let { Town.Growing(Town.Growing.Step.valueOf(it), rows.getInt("grow_stage"), rows.getInt("grow_price")) },
+                            upkeep = rows.getLong("upkeep_due").takeUnless { rows.wasNull() }?.let { Upkeep(Instant.ofEpochMilli(it), rows.getLong("purse"), rows.getBoolean("paused")) },
+                            filling = rows.getInt("purse_filling"), weeksTold = rows.getInt("weeks_told"), staffWait = rows.getLong("staff_wait"),
+                            workers = workers[id].orEmpty(),
                         ))
                     }
                 }
@@ -57,12 +75,19 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
     private fun remember(town: Town) {
         byId[town.id] = town
         byCamp[town.camp] = town.id
+        for (chunk in chunks(town)) byChunk[chunk] = town.id
     }
 
     private fun forget(town: Town) {
         byId.remove(town.id)
         byCamp.remove(town.camp, town.id)
+        for (chunk in chunks(town)) byChunk.remove(chunk, town.id)
     }
+
+    private fun chunks(town: Town) = TownArea.chunks(ChunkPos(town.x shr 4, town.z shr 4)).map { Spot(town.world, it.x, it.z) }
+
+    /** The town whose land this block is on. */
+    fun at(world: UUID, x: Int, z: Int): Town? = byChunk[Spot(world, x shr 4, z shr 4)]?.let(::get)
 
     /** Also towns that are only half bought or half gone, so nobody can start on them twice. */
     fun unfinished(): List<Town> = byId.values.filter { it.state != Town.State.ACTIVE && worldExists(it.world) }
@@ -87,7 +112,7 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
     enum class Refused { TAKEN, FULL, HAS_TOWN, NAME_TAKEN }
 
     /** Everything that can't be true twice, checked and kept in one go. The town is reserved from then on. */
-    fun reserve(most: Int, perPlayer: Int, camp: Int, world: UUID, x: Int, z: Int, founder: UUID, founderName: String, name: String, landName: String): Pair<Town?, Refused?> =
+    fun reserve(most: Int, perPlayer: Int, camp: Int, world: UUID, x: Int, z: Int, founder: UUID, founderName: String, name: String, landName: String, stage: Int = 1): Pair<Town?, Refused?> =
         synchronized(claiming) {
             val towns = byId.values.filter { worldExists(it.world) }
             val refused = when {
@@ -98,7 +123,7 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
                 else -> null
             }
             if (refused != null) return null to refused
-            Town(lastId.incrementAndGet(), camp, world, x, z, founder, founderName, name, landName, claimedAt = System.currentTimeMillis(), seenAt = System.currentTimeMillis())
+            Town(lastId.incrementAndGet(), camp, world, x, z, founder, founderName, name, landName, stage = stage, claimedAt = System.currentTimeMillis(), seenAt = System.currentTimeMillis())
                 .also(::remember) to null
         }
 
@@ -116,21 +141,26 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
 
     /**
      * Saves what [edit] makes of a town, then uses it. The answer is null when there was nothing to change. Runs in order
-     * with everything else that's saved, so two changes never undo each other.
+     * with everything else that's saved, so two changes never undo each other. [also] is saved in the same go.
      */
-    fun change(id: Int, log: Pair<String, String>? = null, edit: (Town) -> Town?): CompletableFuture<Town?> {
+    fun change(id: Int, log: Pair<String, String>? = null, also: ((Connection) -> Unit)? = null, edit: (Town) -> Town?): CompletableFuture<Town?> {
         var old: Town? = null
         return database.run { db ->
             val before = byId[id] ?: return@run null
             val after = edit(before)?.takeIf { it != before } ?: return@run null
             old = before
-            db.prepareStatement("UPDATE ft_towns SET founder = ?, founder_name = ?, name = ?, land_name = ?, land = ?, state = ?, stage = ?, paid = ?, renamed_at = ?, seen_at = ? WHERE id = ?").use {
+            db.prepareStatement("UPDATE ft_towns SET founder = ?, founder_name = ?, name = ?, land_name = ?, land = ?, state = ?, stage = ?, paid = ?, renamed_at = ?, seen_at = ?, given = ?, grow_state = ?, grow_stage = ?, grow_price = ?, upkeep_due = ?, purse = ?, paused = ?, purse_filling = ?, weeks_told = ?, staff_wait = ? WHERE id = ?").use {
                 it.setObject(1, after.founder); it.setString(2, after.founderName); it.setString(3, after.name); it.setString(4, after.landName)
                 it.setString(5, after.land); it.setString(6, after.state.name); it.setInt(7, after.stage); it.setInt(8, after.paid)
-                it.setObject(9, after.renamedAt); it.setLong(10, after.seenAt); it.setInt(11, id)
+                it.setObject(9, after.renamedAt); it.setLong(10, after.seenAt); it.setString(11, Pairs.write(after.given))
+                it.setString(12, after.growing?.state?.name); it.setObject(13, after.growing?.stage); it.setObject(14, after.growing?.price)
+                it.setObject(15, after.upkeep?.due?.toEpochMilli()); it.setLong(16, after.upkeep?.purse ?: 0); it.setBoolean(17, after.isPaused)
+                it.setInt(18, after.filling); it.setInt(19, after.weeksTold); it.setLong(20, after.staffWait); it.setInt(21, id)
                 it.executeUpdate()
             }
             if (after.helpers != before.helpers) saveHelpers(db, after)
+            if (after.workers != before.workers || after.state == Town.State.GONE) saveWorkers(db, after)
+            also?.invoke(db)
             if (log != null) log(db, log.first, log.second)
             // Before the next job on this thread, or that one would start from the old town. Undone below if saving fails after all.
             if (after.state == Town.State.GONE) forget(before) else remember(after)
@@ -143,6 +173,18 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
         db.prepareStatement("INSERT INTO ft_helpers (town, player, name, accepted, at) VALUES (?, ?, ?, ?, ?)").use {
             town.helpers.forEachIndexed { i, helper ->
                 it.setInt(1, town.id); it.setObject(2, helper.player); it.setString(3, helper.name); it.setBoolean(4, helper.accepted); it.setInt(5, i)
+                it.executeUpdate()
+            }
+        }
+    }
+
+    private fun saveWorkers(db: Connection, town: Town) {
+        db.prepareStatement("DELETE FROM ft_workers WHERE town = ?").use { it.setInt(1, town.id); it.executeUpdate() }
+        if (town.state == Town.State.GONE) return
+        db.prepareStatement("INSERT INTO ft_workers (town, place, kind, makes, stored, since, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?)").use {
+            for ((place, worker) in town.workers) {
+                it.setInt(1, town.id); it.setInt(2, place); it.setString(3, worker.kind.name); it.setString(4, worker.makes); it.setString(5, Pairs.write(worker.stored))
+                it.setLong(6, worker.since); it.setObject(7, worker.changedAt)
                 it.executeUpdate()
             }
         }
@@ -173,10 +215,10 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
         }.thenAccept { }
     }
 
-    /** For setting prices later. Doesn't say who it was. */
-    fun saveStats(playtimeHours: Int, balance: Long, price: Int): CompletableFuture<Void> = database.run { db ->
-        db.prepareStatement("INSERT INTO ft_stats (at, what, playtime_hours, balance, price) VALUES (?, 'claim', ?, ?, ?)").use {
-            it.setLong(1, System.currentTimeMillis()); it.setInt(2, playtimeHours); it.setLong(3, balance); it.setInt(4, price); it.executeUpdate()
+    /** For setting prices later. Doesn't say who it was. [what] is `claim`, or `stage-2` to `stage-4`, and [days] is how old the town was. */
+    fun saveStats(what: String, playtimeHours: Int, balance: Long, price: Int, days: Int = 0): CompletableFuture<Void> = database.run { db ->
+        db.prepareStatement("INSERT INTO ft_stats (at, what, playtime_hours, balance, price, days) VALUES (?, ?, ?, ?, ?, ?)").use {
+            it.setLong(1, System.currentTimeMillis()); it.setString(2, what); it.setInt(3, playtimeHours); it.setLong(4, balance); it.setInt(5, price); it.setInt(6, days); it.executeUpdate()
         }
     }.thenAccept { }
 

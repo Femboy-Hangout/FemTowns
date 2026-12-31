@@ -1,8 +1,14 @@
 package dev.femtowns.plugin
 
 import dev.femtowns.plugin.camps.Direction
+import dev.femtowns.plugin.residents.Explorer
+import dev.femtowns.plugin.residents.Stablehand
+import dev.femtowns.plugin.towns.Needed
+import dev.femtowns.plugin.workers.Worker
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.DyeColor
+import org.bukkit.entity.Horse
 import org.bukkit.configuration.file.YamlConfiguration
 import java.nio.file.Files
 import java.nio.file.Path
@@ -26,12 +32,12 @@ class MessagesTest {
         val code = Files.walk(Path.of("src/main/kotlin")).use { files ->
             files.filter { it.toString().endsWith(".kt") }.map { Files.readString(it) }.toList().joinToString("\n")
         }
-        val asked = Regex("""Messages\.(?:text|chat)\(\s*"([^"]+)"""").findAll(code).map { it.groupValues[1] }.toSet()
+        val asked = Regex("""Messages\.(?:text|chat)\(\s*"([^"]+)"""").findAll(code).map { it.groupValues[1] }.filter { "$" !in it }.toSet()
         assertTrue(asked.size > 10, "The search finds too little: $asked")
         assertEquals(emptySet(), asked - Messages.keys, "Not in messages.yml")
         // Some are picked first and shown later, so any quoted key counts as used.
         val quoted = Messages.keys.filter { "\"$it\"" in code }.toSet()
-        val directions = Direction.entries.map { it.key }.toSet()
+        val directions = Direction.entries.map { it.key }.toSet() + DyeColor.entries.map { "colour.${it.name.lowercase()}" } + Needed.entries.map { "grow.${it.id}" } + Worker.Kind.entries.map { it.label } + Horse.Color.entries.map(Stablehand::colour) + Explorer.Kind.entries.map { it.label }
         assertEquals(emptySet(), directions - Messages.keys, "Not in messages.yml")
         assertEquals(emptySet(), Messages.keys - asked - quoted - directions - "prefix", "In messages.yml but never used")
     }

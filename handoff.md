@@ -6,21 +6,39 @@ Running notes for whoever works on FemTowns next. Newest state first, history at
 
 Travellers set up camp in the wild, a player pays to become the founder, and the camp grows into a town in four stages. The full plan is in [docs/plan.md](docs/plan.md).
 
-## Where things stand (2026-12-30)
+## Where things stand (2026-12-31)
 
-- Version 0.4.0, not released. It's not on any server yet.
+- **Version 0.12.0 has everything in the plan up to milestone 7**: Homestead, upkeep, the trader and the innkeeper, workers, Township with the smith and the stable, Market Town, the explorer, and placeholders. 0.5.0 to 0.11.0 were never released on their own, the [history](#history) says what each one added.
+- All unit tests pass, and all live tests pass on Paper 26.4.1. On Folia 26.3 the newest parts pass too, see [Tests for 0.12.0](#tests-for-0120).
+- **Nobody has tried any of it by hand yet**, on Java or Bedrock. The automatic tests only use Java players.
 - **Milestone 0 (Lands proof)** passes all ten checks on Paper 26.4.1 build 93 and Folia 26.3, with Lands 9.8.1, the version the SMP runs, and with 9.1.1.
-- **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet. CI passes on GitHub, also for 0.3.3.
+- **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet. CI passes on GitHub, also for 0.4.0.
 - **Milestone 2 (camps)** is built: they generate in new land, are protected, can be found, and staff can manage them. See [Camps](docs/camps.md). Nobody has looked at one in game yet, on Java or Bedrock.
-- **Milestone 3 (claiming)** is built: the camp leader explains and sells the camp, `/town`, helpers, names, giving it up, and the staff tools. See [Towns](docs/towns.md). A town has one stage and nobody can build in it yet. Nobody has tried it by hand yet, or on Bedrock.
-- **The smith** from milestone 5 is built ahead of the rest: menu, prices, paying and repairing. There are no town villagers yet, so staff try him with `/femtowns testsmith`. Nobody has tried him by hand yet, or on Bedrock.
+- **Milestone 3 (claiming)** is built: the camp leader explains and sells the camp, `/town`, helpers, names, giving it up, and the staff tools. See [Towns](docs/towns.md). A real Java player bought a camp. The rest hasn't been tried by hand, and nothing on Bedrock.
+- **Milestones 4 to 7 (growing, residents, workers, all stages)** are built.
 
 ## Next
 
-1. Look at a few camps by hand, on Java and Bedrock, and try `/femtowns testmenu` on Bedrock.
-2. Count camps in a large area, and compare how fast new land is made with and without them.
-3. Buy a camp by hand, on Java and Bedrock, also with a Bedrock name with a prefix or a space.
-4. Milestone 4: yards, upgrades up to Homestead, and upkeep.
+1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and do the sparks around the yard show.
+2. Someone else reviews the payment code.
+3. The older live tests once more on Folia with this version, before it goes on a Folia server.
+
+## Tests for 0.12.0
+
+| Live test | Paper 26.4.1 | Folia 26.3 |
+| --- | --- | --- |
+| `MarketTownIT`, `ExplorerIT`, `TraderIT`, `PlaceholdersIT` | ✅ | ✅ |
+| `TownshipIT`, `WorkersIT`, `UpkeepIT`, `UpkeepCrashIT` | ✅ | ✅ with the version that added them |
+| `UpgradesIT`, `UpgradeCrashIT`, `YardEdgeIT`, `ChaosIT`, `FolkIT`, `CampsIT`, `GroundworkIT`, `SmithIT` | ✅ | ✅ with 0.5.0 |
+| `TroubleIT` | ✅ | ✅ with 0.5.0, without the reload while building, which is Paper only |
+| `BuildingsIT` | ✅ | ✅ with 0.5.0, so only the Homestead buildings. `MarketTownIT` checks every block of the rest |
+| `TownsIT`, `TownCrashIT`, `LandsProofIT`, `UpdateIT`, `ManyTownsIT` | ✅ | ⬜ not with the last versions of these tests |
+| `ReloadIT`, `NewLandIT` | ✅ | Paper only |
+
+- The last change was in the check behind `/femtowns buildtest`: it called a block wrong when only a detail had changed, like a fence that reaches for a hill. `BuildingsIT` (without the flat towns), `MarketTownIT`, `UpdateIT` and `ReloadIT` ran again on Paper after that.
+- After a change in `src/main`, run at least the tests around it again on both.
+- Skipped isn't passed. A test without its jars is skipped without an error.
+- One test server at a time on a computer with 16 GB, two use up the memory. The server's logs are kept in `target/server-logs`.
 
 ## Open
 
@@ -30,7 +48,8 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - Someone else should review the payment code before it goes on the SMP.
 - FemEconomy 1.0-013 can lose every balance: when it makes a new H2 database and the server stays on for a few minutes, that first session is gone after a restart, without an error. Seen on Folia 26.3 with only FemEconomy and VaultUnlocked. A database that already existed kept its money. Not tried on MySQL or a newer version. Until it's fixed, restart once right after a wipe, before players join.
 - If the server crashes within minutes after staff put a camp down with `spawncamp`, the world may not have saved it yet and the camp is empty. Remove it and put it down again.
-- Not checked yet: Lands' weekly upkeep with a real economy, expiry of an old town, and buckets, projectiles and other explosions at a town's edge.
+- When the world is replaced but Lands keeps its data, the land of old towns still blocks camps in the same spots: Lands goes by the world's name. FemTowns doesn't clean that up. Clear Lands' data too, or staff need a tool for it.
+- Not checked yet: Lands' weekly upkeep with a real economy, expiry of an old town, projectiles at a town's edge, and Lands refusing a chunk halfway.
 
 ## Build
 
@@ -53,6 +72,11 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - Folia has no `/item` command. The tests use `clear` and `give`.
 - Don't use plain dirt in a live test: grass grows over it, and that looks like a broken block.
 
+- One plugin has only one ticket per chunk. The next building step started before the last one let go, so the land it needed was let go too and unloaded ten seconds later, and building stopped without an error when nobody was near. `BuildingPlacer` counts now who still needs a chunk.
+- A future on which nobody waits swallows its error. `onLand` passes every error on.
+- FemEconomy pays 25 for a player's first stone. `TownScenes.join` gives that advancement first, or every balance is 25 off.
+- In a brand-new world a camp can take up to a minute to load, and leaves that fall leave saplings behind.
+- Grass under a wall, a stair or a slab turns into dirt. The placer uses dirt there right away.
 - After a crash Lands can still have the founder as a member of the town's land, with all rights and using their own slot. `LandsTowns.releaseAgain` puts that right when they join.
 - On Folia `/clear` answers with the number of players, not items. The tests count what's in the player's own inventory.
 - Lands puts its first-join items in the first hotbar slots a moment after joining, over what's there.
@@ -63,6 +87,14 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.12.0 | The first release after 0.4.0, with everything below it. Placeholders for the scoreboard and tab list, and staff can move a town up with `/femtowns setstage`. Growing a town is in the anonymous stats now, not only buying one |
+| 0.11.0 | Only released as part of 0.12.0. A Township has an explorer on the market. For money they tell you where something is that nobody has seen yet, once a day |
+| 0.10.0 | Only released as part of 0.12.0. A Township can grow to a Market Town, the last stage: a town hall, a guard house with a guard, and a gate. It has all five workers, something rare at the trader, cheaper repairs and longer meals |
+| 0.9.0 | Only released as part of 0.12.0. A Homestead can grow to a Township: a smithy, a stable, a market, a third house, a second yard and a second worker. The smith lives in the smithy and repairs your gear. In the stable you can buy one of three horses a week, and every founder gets one for free |
+| 0.8.0 | Only released as part of 0.12.0. A Homestead has a worker. The founder picks a lumberjack, farmer, fisher, mason or shepherd, and they fill a storage that holds three days. Founder and helpers can empty it. What they make is in the new `workers.yml`. The trader can't give something twice anymore when the server crashes at the wrong moment |
+| 0.7.0 | Only released as part of 0.12.0. Every town has a trader and an innkeeper: the two travellers next to the fire get a job once the camp is a town. The trader's goods are in the new `trades.yml` |
+| 0.6.0 | Only released as part of 0.12.0. A Homestead pays 150 a week from its own purse. Is it empty, then the town pauses, the founder is warned every week, and after 4 weeks staff get a message and decide. When you give up a town you can have its yard cleared after 3 days, and stop that until then. `/femtowns wait` and `/femtowns skipdays` are new |
+| 0.5.0 | Only released as part of 0.12.0. A town can grow to a Homestead: hand in materials, pick a colour, pay, and the houses, a well, a farm and paths go up. Founders and helpers can build in a yard of 16 x 16. The houses stay when a town is given up, and the next founder pays for them. Pets, villagers and boats are moved out of the way, and half trees are taken away. `/femtowns buildtest` puts the buildings around a camp on a test server and checks every block. Clicking a stage in the menu shows a readable page |
 | 0.4.0 | You can buy a camp and it's your town. The leader explains what you get, `/town` runs it, helpers, names, giving it up, and staff can list, change and repair towns. A crash while buying never costs money for nothing. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.3 | The smith: hold something worn, pay, and it's repaired. Better gear costs more, half worn costs half. `/femtowns testsmith` tries him, and `/femtowns` says if paying works. All live tests pass on Paper 26.4.1 and Folia 26.3, except the PlugManX one, which is Paper only |
 | 0.3.2 | `/camps` is a menu now, with a button to turn the messages about new camps off. The menus look like the ones in FemItems: a border, a picture of what it's about, and Back and pages in the bottom row. The camps menu shows how far away each camp is |

@@ -1,5 +1,9 @@
 package dev.femtowns.plugin.towns
 
+import dev.femtowns.plugin.buildings.Upkeep
+import dev.femtowns.plugin.workers.Worker
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /** Never changes: [TownRegistry] swaps it for a new one. [x] and [z] are the campfire. */
@@ -24,7 +28,40 @@ data class Town(
     /** When the founder was last online. */
     val seenAt: Long = 0,
     val helpers: List<Helper> = emptyList(),
+    /** Materials handed in for the next stage. */
+    val given: Map<String, Int> = emptyMap(),
+    val growing: Growing? = null,
+    /** Null for a camp, and for a moment after a camp with houses is bought. */
+    val upkeep: Upkeep? = null,
+    /** Money that may have been paid but isn't in the purse yet. */
+    val filling: Int = 0,
+    /** How many unpaid weeks the founder has heard about. -1 is none, and 0 is that the town is paused. */
+    val weeksTold: Int = -1,
+    /** Staff decided to wait until then. */
+    val staffWait: Long = 0,
+    /** By their place, from 1. A place without one is still free. */
+    val workers: Map<Int, Worker> = emptyMap(),
 ) {
+    /** Nobody works, trades or grows in a paused town. */
+    val isPaused get() = upkeep?.paused == true
+
+    /** Until when the workers worked. In a paused town that's the moment it was paused. */
+    fun workingUntil(now: Instant): Long = (upkeep?.takeIf { it.paused }?.due ?: now).toEpochMilli()
+
+    /** Every new [upkeep] has to go through here: the time a town was paused doesn't count for its workers. */
+    fun with(upkeep: Upkeep, now: Instant): Town {
+        val idle = if (isPaused && !upkeep.paused) Duration.between(this.upkeep!!.due, now).toMillis().coerceAtLeast(0) else 0
+        return copy(upkeep = upkeep, workers = if (idle == 0L) workers else workers.mapValues { (_, worker) -> worker.copy(since = worker.since + idle) })
+    }
+
+    fun needsStaff(now: Instant) = upkeep?.needsStaff(now) == true && now.toEpochMilli() >= staffWait
+
+    /** An upgrade that's being paid for, or whose buildings are going up. [stage] is the new one. It stays an ACTIVE town all the time. */
+    data class Growing(val state: Step, val stage: Int, val price: Int) {
+        /** PAYING: it may be paid, so after a crash it's finished. BUILDING: paid, and building goes on after a restart. */
+        enum class Step { PAYING, BUILDING }
+    }
+
     /** A helper is only one once they [accepted]. */
     data class Helper(val player: UUID, val name: String, val accepted: Boolean = false)
 

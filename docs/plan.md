@@ -24,10 +24,10 @@ One at a time. Each one ends with its [test checklist](testing.md#checklists) pa
 | 1 | 0.2 | Groundwork: settings, texts, database, menus with Bedrock forms, CI | Loads cleanly on Paper 26.4.1 and Folia 26.3; a test menu opens on Java and Bedrock | 🔨 built, needs a Bedrock player |
 | 2 | 0.3 | Camps | New land has camps in good spots, not too many, and exploring doesn't get slower | 🔨 built, needs trying by hand |
 | 3 | 0.4 | Claiming | You can buy a camp, and no crash or double click ever loses money or a town | 🔨 built, needs trying by hand |
-| 4 | 0.5 | Upgrades, up to Homestead | An upgrade never touches a yard | ⬜ |
-| 5 | 0.6 | Residents and trades | No duplicate or missing villagers after restarts and chunk reloads | ⬜ |
-| 6 | 0.7 | Workers | Items can't be duplicated or lost | ⬜ |
-| 7 | 0.8 | Township, Market Town, placeholders | All four stages played through on Java and Bedrock | ⬜ |
+| 4 | 0.5 and 0.6 | Upgrades up to Homestead, and upkeep | An upgrade never touches a yard | ⬜ |
+| 5 | 0.7 | Residents and trades | No duplicate or missing villagers after restarts and chunk reloads | ⬜ |
+| 6 | 0.8 | Workers | Items can't be duplicated or lost | 🔨 built, tests still have to run |
+| 7 | 0.9 | Township, Market Town, placeholders | All four stages played through on Java and Bedrock | 🔨 Township and Market Town are built, not tested by hand. The explorer and placeholders are written |
 | 8 | 1.0 | Release | Tested with copies of the SMP's settings, performance checked, docs complete | ⬜ |
 
 Bedrock forms are part of milestone 1, before any feature needs a menu, so nothing has to be fixed for Bedrock afterwards.
@@ -60,40 +60,42 @@ Built, see [Towns](towns.md).
 | 1 | Founding Camp | Tents, campfire, hitching post | Basic trades | 3 |
 | 2 | Homestead | First houses, well, small farm | First specialist, first worker, one yard | 5 |
 | 3 | Township | Smithy, stable, market stalls | Smith, horse trader, explorer, second worker, second yard | 8 |
-| 4 | Market Town | Town hall, walls, guards | Rare trades, all five workers, cheaper repairs | 12 |
+| 4 | Market Town | Town hall, a gate with two small towers, guards | Rare trades, all five workers, cheaper repairs | 12 |
 
 Lands uses Settlement, Hamlet, Village, Town, Borough and City for its own levels, so no stage has one of those names.
 
 - **U1 Handing in materials** a bit at a time, with a progress bar. Money is only taken at the final confirm.
 - **U2 Building.** Buildings appear one at a time, spread out so the server doesn't lag.
 - **U3 Yards.** 16 x 16 blocks, the only place founders and helpers can build. Upgrades never touch them.
-- **U4 Buildings as files.** `.nbt` files made in game with structure blocks, so builders don't need code. The game's own buildings are used first, see [Decided](#decided).
+- **U4 Buildings as files.** `.nbt` files made in game with structure blocks, so builders don't need code. They're our own designs, see [Decided](#decided) and [Buildings](buildings.md).
 
 ### Residents and trades (milestone 5)
 
 - **R1 Residents** are real villagers with a fixed job, look and name. They never change job, breed or pick things up.
 - **R2 Dying.** Monsters can kill them, but they're back at home after 30 minutes. The mayor can't die, and players can't hurt any of them.
-- **R3 Trades** are fixed per job and stage in `trades.yml`, with a stock that refills over time.
-- **R4 Horses** are decoration. A horse trader comes with the Township.
-- **R5 The smith** repairs what you hold, for money, from Township on. Built, see [the settings](configuration.md#configyml). He gets his villager with the others.
-- **R6 The trader** is in every town. He sells building, garden and other odd things for money, with new picks every Monday and a limited stock. He never buys anything.
+- **R3 The innkeeper** is in every town too. A meal fills you up and gives a small effect for a while, once an hour. Built.
+- **R4 Horses** are decoration. The ones in the stable of a Township are for sale, see [Towns](towns.md#the-stable).
+- **R5 The smith** repairs what you hold, for money, from Township on. Built, see [the settings](configuration.md#configyml). He's in the smithy.
+- **R6 The trader** is in every town. He sells building, garden and other odd things for money, with new picks every Monday and a limited stock. He never buys anything. Built, see [Towns](towns.md#the-trader).
 
 ### Workers (milestone 6)
+
+Built, see [Workers](workers.md).
 
 - **W1 What they do.** A worker slowly fills a storage and stops when it's full, after three days. Click them to see and take what's there.
 - **W2 Counting time.** What a worker made is worked out when you look, from the time since the last visit. Nothing runs in the background and a restart loses nothing.
 - **W3 Picking them.** One worker at Homestead, two at Township, all five at Market Town. The founder chooses which, but only one of each kind.
-- **W4 `workers.yml`** sets what they make, how much per day, from which stage, and how they look.
-- **W5 Dead workers** make nothing until they're back.
+- **W4 `workers.yml`** sets what they make and how much per day. How they look is fixed.
+- **W5 They can't die** for now, like everyone else in a town. When monsters can kill residents (R2), a dead worker makes nothing until they're back.
 - **W6 Their pay** is the town's weekly upkeep, so they don't need food. If the upkeep isn't paid, they stop.
 
 | Worker | Makes | Per day |
 | --- | --- | --- |
 | Lumberjack | Oak, birch or spruce logs | 16 |
 | Farmer | Wheat, carrots or potatoes | 32 |
-| Fisher | Cod and salmon | 8 |
+| Fisher | Cod or salmon | 8 |
 | Mason | Cobblestone | 64 |
-| Shepherd | Wool | 16 |
+| Shepherd | White wool | 16 |
 
 Never ores, enchantments or boss drops.
 
@@ -110,7 +112,7 @@ Never ores, enchantments or boss drops.
 
 ### Around it
 
-- **P1 Placeholders** `%femtowns_...%` for the scoreboard and tab list (milestone 7). FemTowns never draws its own.
+- **P1 Placeholders** `%femtowns_...%` for the scoreboard and tab list, see [Placeholders](placeholders.md). FemTowns never draws its own.
 - **P2 Staff commands**, see [below](#staff-commands).
 - **P3 New map.** When a world is replaced, its towns are archived. They're never built into the new map.
 - **P4 Inactive founders.** After 45 days offline, staff see the town in `/femtowns list` and decide. Nothing is deleted by itself.
@@ -139,7 +141,7 @@ All under `/femtowns`, with the permission `femtowns.admin`, which is off by def
 | `helper <town> add\|remove <player>` | Changes the helpers | ✅ 3 |
 | `remove <town>` | Deletes a town and frees its land | ✅ 3 |
 | `repair <town>` | Gives access again and puts missing villagers back | ✅ 3 |
-| `setstage <town> <stage>` | Moves a town to a stage, without paying | 4 |
+| `setstage <town> <stage>` | Moves a town up to a stage, without paying | ✅ 4 |
 
 - `/femtowns menu` opens the **staff menu** (camps and towns): pick a camp or town from a list, then go there, look at it or change it. The commands do the same, and the console only has those.
 - They work from the console too, except the ones that need a place to stand.
@@ -168,7 +170,7 @@ Towns take money out of the economy and never pay any. No trade may cost less th
 - Residents die to monsters and come back; the mayor can't die.
 - Camps generate in the world like other random structures, from a data pack inside the plugin. They stay tiny, about one every 2,000 blocks, and stay until they're claimed.
 - At most 40 towns on the server.
-- Buildings come from the game: outpost tents and log piles for camps, small village buildings for the later stages, in the style of the biome. They're loaded from the game, never copied into this repo. Loot chests and jigsaw blocks in them get cleaned up.
+- Buildings are our own designs, with the game's villages as an example and a bit more flair, in five kinds of land. Nothing from the game is copied into this repo. The founder picks the town's colour, for banners, beds and carpets.
 - Camps may show on the web map. The land has to be explored first, so finding a missed one there is fair game. That's why the map shouldn't be pre-generated before FemTowns is on it.
 - It's a "camp" until someone pays, then it's their "town". The commands are `/camps` and `/town`, and the first stage is Founding Camp.
 - To claim: 5 hours of playtime, and 7 days since giving up a town. One rename a week, with a filter for bad words.

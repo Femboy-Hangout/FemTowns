@@ -5,6 +5,7 @@ import dev.femtowns.plugin.Messages
 import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -101,14 +102,26 @@ class TownActions(private val plugin: FemTownsPlugin, private val towns: TownReg
             }
     }
 
-    fun abandon(by: CommandSender, id: Int, staff: Boolean = false) {
+    /** [clear]: its yards get cleared, see [Clearing]. */
+    fun abandon(by: CommandSender, id: Int, staff: Boolean = false, clear: Boolean = false, then: () -> Unit = {}) {
         val town = towns.get(id) ?: return by.sendMessage(Messages.chat("town.gone"))
+        if (town.growing != null) return by.sendMessage(Messages.chat("grow.busy-already"))
         val claiming = plugin.claiming ?: return by.sendMessage(Messages.chat("claim.no-lands"))
         // Before the land is gone: if the server stops in between, they still have to wait.
         if (!staff) towns.left(town.founder, System.currentTimeMillis())
-        claiming.abandon(town, by.name).whenComplete { done, error ->
+        val clearing = plugin.clearing?.takeIf { it.isPossible(town) }
+        // This too: afterwards the camp is for sale, and someone could build in the yard already.
+        val decided = clearing?.decide(town, clear)?.thenApply { } ?: CompletableFuture.completedFuture(Unit)
+        decided.thenCompose { claiming.abandon(town, by.name) }.whenComplete { done, error ->
             if (error != null) plugin.logger.log(Level.SEVERE, "Couldn't remove the town ${town.name} completely. The next start tries again.", error)
-            by.sendMessage(if (done == true) Messages.chat("town.left", "town" to town.name) else Messages.chat("town.failed"))
+            if (done == false) clearing?.decide(town, false)
+            if (done != true) return@whenComplete by.sendMessage(Messages.chat("town.failed"))
+            by.sendMessage(Messages.chat("town.left", "town" to town.name))
+            if (clear && clearing != null) {
+                by.sendMessage(Messages.chat("clearing.planned", "days" to Clearing.DAYS))
+                clearing.check()
+            } else for (helper in town.helpers.filter { it.accepted }) plugin.server.getPlayer(helper.player)?.sendMessage(Messages.chat("town.helper.town-gone", "town" to town.name))
+            then()
         }
     }
 
@@ -117,7 +130,9 @@ class TownActions(private val plugin: FemTownsPlugin, private val towns: TownReg
         if (town.isFounder(to)) return by.sendMessage(Messages.chat("admin.towns.already-founder", "player" to name))
         if (towns.foundedBy(to).size >= plugin.settings.towns.perPlayer) return by.sendMessage(Messages.chat("admin.towns.has-town", "player" to name))
         towns.change(id, by.name to "gave the town ${town.name} of ${town.founderName} to $name") {
-            it.copy(founder = to, founderName = name, helpers = it.helpers.filter { helper -> helper.player != to }, seenAt = System.currentTimeMillis())
+            it.copy(founder = to, founderName = name, helpers = it.helpers.filter { helper -> helper.player != to }, seenAt = System.currentTimeMillis(),
+                // Whoever gets it hasn't missed any weeks.
+                upkeep = it.upkeep?.let { old -> if (old.paused) old.copy(due = Instant.now()) else old }, weeksTold = -1, staffWait = 0)
         }.answer(by, null) { now ->
             plugin.townAccess?.take(now, town.founder)
             plugin.server.getPlayer(to)?.let { player ->

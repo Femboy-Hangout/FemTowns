@@ -31,6 +31,38 @@ claim:
   money: 500
   bread: 16
 
+# What it costs to grow a town to a Homestead. Logs can be of any wood.
+homestead:
+  money: 2500
+  logs: 256
+  cobblestone: 128
+
+# The same for growing from a Homestead to a Township.
+township:
+  money: 7500
+  logs: 512
+  stone-bricks: 256
+  iron: 64
+
+# And from a Township to a Market Town.
+market-town:
+  money: 20000
+  stone-bricks: 512
+  iron: 128
+  diamonds: 32
+
+# What a town pays a week from its purse. A camp is free. When the purse is empty the town pauses, and nothing is deleted. 0 = free.
+upkeep:
+  homestead: 150
+  township: 300
+  market-town: 600
+
+# The innkeeper of every town: what a meal costs, how many minutes it works, and how long you wait for the next one.
+inn:
+  price: 25
+  minutes: 10
+  wait-minutes: 60
+
 # What the smith asks for repairing something that's completely worn out. Half worn costs half.
 smith:
   # Iron and simpler, bows, shields, fishing rods and so on.
@@ -42,3 +74,19 @@ smith:
   rare: 400
   # Percent off in a Market Town.
   market-town-discount: 20
+
+# What the three horses in the stable of a Township cost. Better ones are faster, stronger and jump higher.
+stable:
+  simple: 250
+  good: 500
+  best: 1000
+
+# The explorer of a Township, who points people to places nobody has seen yet.
+explorer:
+  # What a tip costs: near is for what a Township knows, far for the bigger places of a Market Town.
+  near: 100
+  far: 500
+  # How far away such a place can be.
+  blocks: 5000
+  # Hours until someone can ask again.
+  hours: 24

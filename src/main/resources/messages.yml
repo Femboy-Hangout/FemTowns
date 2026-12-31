@@ -29,6 +29,8 @@ direction:
   south-west: "south-west"
   west: "west"
   north-west: "north-west"
+  # Where the yards of a Township are.
+  both-yards: "south-east and the north-west"
 
 # Traveller camps, before someone pays for one.
 camps:
@@ -76,13 +78,15 @@ claim:
   hello: "<white>We'd love to settle down here, if someone looks after us.</white>"
   # <cost>
   hello-2: "<gray>Make this camp your own town for</gray> <white><cost></white><gray>.</gray>"
+  # When someone gave up a town that had grown. <stage>
+  built: "<color:#7ee8a2>There are houses already:</color> <white><stage></white>"
   # <price>, <bread>
   cost: "<price> and <bread> bread"
   what-button: "What is this?"
   what-hint: "How towns work, in short"
   what-1: "<white>This is a traveller camp. Pay for it, and it's your town.</white>"
   what-2: "<gray>The land around it, 5 x 5 chunks, is protected. It doesn't use up your own land in Lands.</gray>"
-  what-3: "<gray>Later you can grow it in three more steps, with houses, villagers, workers and yards to build in.</gray>"
+  what-grow: "<gray>You can grow it to a Homestead: houses, a well, a farm and your own yard to build in. After that it can become a Township.</gray>"
   what-4: "<gray>You can have one town. Type</gray> <white>/town</white> <gray>to open it from anywhere.</gray>"
   get-button: "What do I get?"
   get-hint: "What every stage costs and gives you"
@@ -108,7 +112,7 @@ claim:
   sure: "<white>Make this camp your town, called <town>?</white>"
   sure-cost: "<gray>You pay</gray> <white><cost></white><gray>.</gray>"
   sure-land: "<gray>Everything on the 5 x 5 chunks around the fire belongs to the town.</gray>"
-  sure-build: "<gray>You can't build there yet. That comes with the yards, later.</gray>"
+  sure-yard: "<gray>You can build there once it's a Homestead, in your own yard.</gray>"
   sure-refund: "<gray>If you give it up you don't get your money back.</gray>"
   sure-yes: "Yes, pay <price>"
   sure-no: "No, not now"
@@ -117,10 +121,12 @@ claim:
   # <town>
   done: "<color:#7ee8a2><town> is yours now!</color>"
   next-1: "<color:#a1a1aa>Type</color> <white>/town</white> <color:#a1a1aa>to open it from anywhere, or talk to the Mayor.</color>"
-  next-2: "<color:#a1a1aa>You can invite helpers there. Building and growing it come later.</color>"
+  next-grow: "<color:#a1a1aa>You can invite helpers there, and grow it to a Homestead to get houses and a yard to build in.</color>"
   # <why>: one of the texts below it.
   cant: "<color:#ff6b81>You can't buy this camp:</color> <why>"
   taken: "<gray>It isn't for sale anymore.</gray>"
+  # <days>
+  clearing: "<gray>Its yard gets cleared first. It's for sale again in about <days> day(s).</gray>"
   no-economy: "<gray>Paying doesn't work right now. Tell staff.</gray>"
   no-lands: "<gray>Protecting land doesn't work right now. Tell staff.</gray>"
   has-town: "<gray>You already have a town.</gray>"
@@ -134,7 +140,7 @@ claim:
   price-changed: "<color:#ff6b81>The price just changed, so nothing was paid. Have another look.</color>"
   failed: "<color:#ff6b81>That didn't work, and nothing was paid. Tell staff if it keeps happening.</color>"
 
-# The four stages of a town. The last three can't be reached yet.
+# The four stages of a town.
 stage:
   title: "FemTowns • The four stages"
   heading: "<white>A town grows in four steps.</white>"
@@ -144,26 +150,38 @@ stage:
   # <cost>
   costs: "<gray>Costs:</gray> <white><cost></white>"
   # <price>
+  upkeep: "<gray>Upkeep:</gray> <white><price> a week</white>"
+  # <price>
   money-and-materials: "<price> and building materials"
-  upkeep: "<gray>Upkeep: <price> a week</gray>"
   no-upkeep: "<gray>No upkeep</gray>"
-  later: "<yellow>Coming later</yellow>"
+  # <stage> in the texts about growing.
   camp:
     name: "1. Founding Camp"
+    short: "Founding Camp"
     land: "<color:#7ee8a2>Your own protected land, and helpers</color>"
-    folk: "<gray>Coming later: an innkeeper and a trader</gray>"
+    folk: "<color:#7ee8a2>A trader with new goods every Monday, and an innkeeper with warm meals</color>"
   homestead:
     name: "2. Homestead"
+    short: "Homestead"
+    houses: "<color:#7ee8a2>Two houses, a well and a farm, built for you</color>"
     yard: "<color:#7ee8a2>A yard of 16 x 16 blocks to build in</color>"
-    worker: "<color:#7ee8a2>A worker who makes things while you're away</color>"
+    a-worker: "<color:#7ee8a2>A worker who makes logs, food, stone or wool while you're away</color>"
   township:
     name: "3. Township"
+    short: "Township"
+    smith: "<color:#7ee8a2>A smith who repairs your gear</color>"
+    explorer: "<color:#7ee8a2>An explorer who knows places nobody has seen</color>"
+    horses: "<color:#7ee8a2>Horses for sale, and a free one for the founder</color>"
+    houses: "<color:#7ee8a2>A smithy, a stable, a market and a third house</color>"
     yard: "<color:#7ee8a2>A second yard and a second worker</color>"
-    folk: "<color:#7ee8a2>A smith, a horse seller and an explorer</color>"
   market-town:
     name: "4. Market Town"
+    short: "Market Town"
     workers: "<color:#7ee8a2>All five workers</color>"
-    trader: "<color:#7ee8a2>Rare things at the trader, cheaper repairs</color>"
+    trader: "<color:#7ee8a2>Something rare at the trader, and cheaper repairs</color>"
+    explorer: "<color:#7ee8a2>The explorer knows bigger places too</color>"
+    meals: "<color:#7ee8a2>Meals that work twice as long</color>"
+    houses: "<color:#7ee8a2>A town hall, a guard house and a gate</color>"
 
 # A town that belongs to someone, and /town.
 town:
@@ -171,8 +189,6 @@ town:
   mayor-name: "<color:#c084fc>Mayor</color>"
   # To visitors. <town>, <player> (the founder)
   mayor-says: "<color:#c084fc>Mayor:</color> Welcome to <town>! <player> looks after us here."
-  resident-says: "<color:#c084fc>Resident:</color> We're staying! The Mayor can tell you more."
-  no-building: "<gray>Nobody can build in a town yet. That comes later, with the yards.</gray>"
   heading: "<bold><color:#c084fc><town></color></bold>"
   # <stage>
   stage: "<gray>Stage:</gray> <white><stage></white>"
@@ -234,7 +250,7 @@ town:
     wait: "<color:#ff6b81>You can change the name again in <days> day(s).</color>"
     changed: "<color:#7ee8a2>The town is called <town> now.</color>"
   helper:
-    can: "<gray>Helpers can use the town, and build in its yards once there are any.</gray>"
+    can-do: "<gray>Helpers can use the town, hand in materials and build in its yard.</gray>"
     is-one: "Helper"
     waiting: "Hasn't answered yet"
     add-button: "Invite someone"
@@ -264,10 +280,279 @@ town:
     stop-title: "Stop helping in <town>?"
     stopped: "<color:#a1a1aa>You're not a helper of <town> anymore.</color>"
     left: "<color:#a1a1aa><player> isn't helping in your town anymore.</color>"
+    # <town>
+    town-gone: "<color:#a1a1aa><town> was given up, so you're not a helper there anymore. Get your things before someone else does.</color>"
+
+# Growing a town to its next stage. <stage>: Homestead, Township or Market Town
+grow:
+  title: "Grow to a <stage>"
+  button: "Grow to a <stage>"
+  # <percent>
+  hint: "<percent>% of the materials are in"
+  text: "<white>Bring what's missing and click it to hand it in.</white>"
+  text-2: "<gray>A little at a time is fine. Helpers can hand in too.</gray>"
+  ready: "<color:#7ee8a2>Everything is here. You can start building!</color>"
+  ready-helper: "<color:#7ee8a2>All materials are in. The founder can start building now.</color>"
+  need-money: "<color:#ff6b81>The materials are in, but you don't have enough money yet.</color>"
+  get-hint: "New buildings and more"
+  # <have>, <need>
+  logs: "Logs, any wood: <have> of <need>"
+  cobblestone: "Cobblestone: <have> of <need>"
+  stone-bricks: "Stone bricks: <have> of <need>"
+  iron: "Iron ingots: <have> of <need>"
+  diamonds: "Diamonds: <have> of <need>"
+  # <count>
+  hand-in: "Hand in what you have with you (<count>)"
+  complete: "That's enough"
+  founder-pays: "The founder pays this"
+  build-button: "Start building"
+  build-hint: "You see the price once more before you pay"
+  sure-title: "Start building?"
+  # <town>, <price>
+  sure: "<white>Grow <town> to a <stage> for <price>?</white>"
+  sure-gone: "<color:#ff6b81>Trees, hills and anything built where the new buildings and paths come will disappear.</color>"
+  # <direction>
+  sure-yard: "<gray>The yard comes in the <direction>. That spot isn't touched.</gray>"
+  sure-second-yard: "<gray>A second yard comes in the <direction>. That spot isn't touched, and neither is the yard you have.</gray>"
+  sure-yards-stay: "<gray>Your two yards aren't touched.</gray>"
+  # <colour>
+  sure-colour: "<gray>The town's colour:</gray> <white><colour></white>"
+  nothing-paid: "<color:#a1a1aa>Nothing was paid. Your materials stay handed in.</color>"
+  busy: "<color:#a1a1aa>One moment, they're measuring the ground...</color>"
+  busy-already: "<color:#a1a1aa>They're busy building in this town. Try again when it's done.</color>"
+  not-complete: "<color:#ff6b81>Not all materials are in anymore, so nothing was paid.</color>"
+  too-little: "<color:#ff6b81>You don't have enough money, so nothing was paid.</color>"
+  no-economy: "<color:#ff6b81>Paying doesn't work right now. Tell staff.</color>"
+  # <x>, <y>, <z>
+  chest: "<color:#ff6b81>There's something with items in it at <x> <y> <z>, where a building or path comes. Empty it first. Nothing was paid.</color>"
+  # <count>
+  gave-back: "<color:#a1a1aa>You got <count> back, because that wasn't needed anymore.</color>"
+  now: "<yellow>The builders are at work right now.</yellow>"
+  # <town>
+  paid: "<color:#7ee8a2><town> is growing! Look around the campfire, the first new building goes up now.</color>"
+  done: "<color:#7ee8a2><town> is a <stage> now!</color>"
+  # <direction>
+  next-1: "<color:#a1a1aa>Your yard is in the <direction>, where you see the green sparks. You and your helpers can build there.</color>"
+  next-2: "<color:#a1a1aa>Can't find it later? Type</color> <white>/town</white> <color:#a1a1aa>and click</color> <white>Show the yard</white><color:#a1a1aa>.</color>"
+  # The same for a Township.
+  next-yard: "<color:#a1a1aa>You have a second yard now, in the <direction>. You see green sparks around both.</color>"
+  next-smith: "<color:#a1a1aa>There's a smith in the new smithy. Hold something worn and talk to them, and they'll repair it.</color>"
+  next-horse: "<color:#a1a1aa>In the stable you can buy a horse, and the founder gets one for free. Talk to the stablehand.</color>"
+  next-explorer: "<color:#a1a1aa>There's an explorer on the market, who knows places nobody has been to.</color>"
+  # The same for a Market Town.
+  next-market: "<color:#a1a1aa>That's as big as a town gets! The trader has something rare now, repairs are cheaper and there's work for all five workers.</color>"
+  colour-button: "The town's colour"
+  colour-text: "<white>For the banners, beds, carpets and the scarecrow. You can change it later.</white>"
+  # <colour>
+  colour-picked: "<color:#7ee8a2>The town's colour will be <colour>. You'll see it once the houses are there.</color>"
+  colour-busy: "<color:#7ee8a2>They're changing everything to <colour>. That takes a minute.</color>"
+  colour-done: "<color:#7ee8a2>The town has its new colour.</color>"
+
+# The part of a town its founder and helpers can build in. <direction> is seen from the campfire, <town>
+yard:
+  button: "Show the yard"
+  hint: "Green sparks around where you can build"
+  menu-later: "<gray>You can build here once it's a Homestead.</gray>"
+  menu: "<gray>You can build in the <direction>.</gray>"
+  shown: "<color:#a1a1aa>You can build in the <direction>, seen from the campfire. Look for the green sparks.</color>"
+  wrong-world: "<color:#ff6b81>Your town is in another world.</color>"
+  not-yours: "<color:#ff6b81>This is <town>. Only its founder and helpers can build here.</color>"
+  later: "<color:#ff6b81>You can't build here yet.</color> <color:#a1a1aa>Grow the town to a Homestead with /town, then you get a yard.</color>"
+  outside: "<color:#ff6b81>You can only build in the yard.</color> <color:#a1a1aa>That's in the <direction>, where you see the green sparks.</color>"
+  camp: "<color:#ff6b81>The camp in the middle of a town stays the way it is.</color>"
+
+# What a town pays every week, from its own purse.
+upkeep:
+  title: "The town's purse"
+  button: "The town's purse"
+  # <price>. Before someone buys or grows a town.
+  before: "<gray>After the first week it costs</gray> <white><price> a week</white><gray>. You put that in the town's purse.</gray>"
+  heading: "<white>The town pays <price> a week from its purse.</white>"
+  # <have>, <most>
+  inside: "<gray>In the purse:</gray> <white><have> of <most></white>"
+  when-empty: "<gray>Is it empty? Then the town pauses: it can't grow, nobody sells anything and the workers stop. It stays protected, and nothing gets lost.</gray>"
+  stays-in: "<gray>We never take it from your own money. What you put in here stays in.</gray>"
+  # <price>
+  put-week: "Put in <price>"
+  put-all: "Fill it up: <price>"
+  full-button: "It's full"
+  # <days>
+  state-paid: "<gray>Upkeep:</gray> <color:#7ee8a2>paid for <days> more day(s)</color>"
+  # <weeks>
+  state-paused: "<gray>Upkeep:</gray> <color:#ff6b81>not paid, so the town is paused (<weeks> week(s))</color>"
+  # <price>, <town>, <days>
+  filled: "<color:#7ee8a2>You put <price> in the purse of <town>. It's paid for <days> more day(s).</color>"
+  busy: "<color:#a1a1aa>Someone is putting money in right now. Try again.</color>"
+  full: "<color:#ff6b81>That doesn't fit anymore, so nothing was paid.</color>"
+  too-little: "<color:#ff6b81>You don't have that much, so nothing was paid.</color>"
+  no-growing: "<color:#ff6b81>The town is paused. Put money in its purse first, then it can grow.</color>"
+  # To the founder. <town>, <price>
+  paused: "<color:#ff6b81><town> is paused, because its purse can't pay the <price> for this week.</color>"
+  what-now: "<color:#a1a1aa>It's still yours and still protected. Type</color> <white>/town</white> <color:#a1a1aa>and click</color> <white>The town's purse</white> <color:#a1a1aa>to go on.</color>"
+  # <weeks>, <until>
+  staff-soon: "<color:#ff6b81>That's <weeks> week(s) without upkeep now.</color> <color:#a1a1aa>After <until> weeks staff will have a look at the town.</color>"
+  staff-now: "<color:#ff6b81>That's <weeks> weeks without upkeep now, so staff will decide what happens to the town.</color>"
+  # <have>
+  lost: "<color:#ff6b81>The <have> in its purse is gone too.</color>"
+
+# Clearing the yard of a town that's given up. <days>, <x> and <z> (of the campfire)
+clearing:
+  question: "<white>What should happen to the yard?</white>"
+  question-2: "<gray>The houses stay either way.</gray>"
+  leave-button: "Leave it as it is"
+  leave-hint: "Whoever comes next finds your builds"
+  clear-button: "<color:#ff6b81>Clear it</color>"
+  clear-hint: "Everything in it is deleted after <days> days"
+  sure: "<color:#ff6b81>Everything in the yard gets deleted, chests too. You don't get anything back.</color>"
+  sure-2: "<gray>That happens after <days> days. Until then you can get your things, and stop it with /town. Others can get in there too.</gray>"
+  planned: "<color:#a1a1aa>The yard gets cleared in <days> days. Get your things before that. Changed your mind? Type</color> <white>/town</white><color:#a1a1aa>.</color>"
+  helper: "<color:#ff6b81>The town you helped at <x>, <z> was given up, and its yard gets cleared in <days> day(s).</color> <color:#a1a1aa>Get your things, chests are deleted too.</color>"
+  stop-button: "Keep my old yard as it is"
+  stop-hint: "At <x>, <z>. It gets cleared in <days> day(s)"
+  stop-title: "Don't clear the yard?"
+  stop-text: "<gray>Everything stays there, and the camp is for sale again. You don't get the town back.</gray>"
+  stop-yes: "Yes, keep it"
+  stopped: "<color:#7ee8a2>The yard stays the way it is.</color>"
+  too-late: "<color:#ff6b81>That can't be stopped anymore.</color>"
+
+colour:
+  white: "White"
+  light_gray: "Light gray"
+  gray: "Gray"
+  black: "Black"
+  brown: "Brown"
+  red: "Red"
+  orange: "Orange"
+  yellow: "Yellow"
+  lime: "Lime"
+  green: "Green"
+  cyan: "Cyan"
+  light_blue: "Light blue"
+  blue: "Blue"
+  purple: "Purple"
+  magenta: "Magenta"
+  pink: "Pink"
+
+# The trader of a town. What he sells is in trades.yml.
+trader:
+  # Over his head.
+  name: "<color:#c084fc>Trader</color>"
+  title: "FemTowns • Trader"
+  # <town>
+  hello: "<white>Welcome to <town>! This is what I have this week.</white>"
+  hello-2: "<gray>New goods every Monday, and every town has something else.</gray>"
+  # <count>, <item>
+  good: "<count> x <item>"
+  # <price>, <left>, <more>
+  price-and-left: "<price>. <left> left, you can still buy <more>"
+  sold-out: "<color:#ff6b81>Sold out until Monday</color>"
+  had-enough: "<color:#ff6b81>You can't buy more of this until Monday</color>"
+  # <good>: the text above. <price>
+  question: "<white>Buy <good> for <price>?</white>"
+  have: "<gray>You have</gray> <white><have></white>"
+  sold: "<color:#c084fc>Trader:</color> Here you go: <good>. That's <price>."
+  sold-out-now: "<color:#c084fc>Trader:</color> Sorry, someone just bought the last one."
+  had-enough-now: "<color:#c084fc>Trader:</color> I have to keep some for the others. Come back on Monday."
+  too-little: "<color:#c084fc>Trader:</color> You don't have enough money for that."
+  no-room: "<color:#c084fc>Trader:</color> You can't carry that. Make some room first."
+  changed: "<color:#c084fc>Trader:</color> I don't have that anymore. Have another look."
+  nothing: "<color:#c084fc>Trader:</color> I have nothing to sell right now."
+  paused: "<color:#c084fc>Trader:</color> I'm closed. This town hasn't paid its upkeep."
+  gone: "<color:#ff6b81>This isn't a town anymore.</color>"
+  failed: "<color:#ff6b81>That went wrong, so you didn't pay anything. Tell staff if it keeps happening.</color>"
+  # After a crash. <good>
+  owed: "<color:#c084fc>Trader:</color> You forgot something last time! Here: <good>."
+
+# The workers of a town. What they make is in workers.yml.
+workers:
+  # Over their heads, and <worker> in the texts below.
+  nobody: "<color:#c084fc>Worker</color>"
+  lumberjack: "<color:#c084fc>Lumberjack</color>"
+  farmer: "<color:#c084fc>Farmer</color>"
+  fisher: "<color:#c084fc>Fisher</color>"
+  mason: "<color:#c084fc>Mason</color>"
+  shepherd: "<color:#c084fc>Shepherd</color>"
+  # In chat, once a town has grown.
+  new-one: "<color:#a1a1aa>There's someone new at the fire who wants to work for you. Talk to them to pick what they do.</color>"
+  title: "Workers"
+  heading: "<white>They make things while you're away.</white>"
+  # <count>, <most>
+  stored: "<count> of <most> in storage"
+  hint-pick: "Pick what they do"
+  # <count>, <item>
+  makes: "<white>Makes <count> x <item> a day.</white>"
+  in-storage: "<gray>In storage:</gray> <white><count> of <most></white>"
+  # <hours>
+  full-in: "<gray>It's full in about <hours> hour(s).</gray>"
+  full: "<color:#ff6b81>It's full, so they stopped working. Take something out.</color>"
+  paused: "<color:#ff6b81>The town didn't pay its upkeep, so nobody works.</color> <gray>You can still take what's here.</gray>"
+  take-button: "Take everything"
+  empty-button: "Nothing to take yet"
+  # <item>
+  make-button: "Make <item>"
+  make-now: "They're on it"
+  make-hint: "You can change this any time"
+  change-button: "Another worker"
+  # <days>
+  change-hint: "Once every <days> days, with an empty storage"
+  pick-title: "Pick a worker"
+  pick-text: "<white>What should they do for the town?</white>"
+  pick-text-2: "<gray>You don't pay them anything extra, that's in the town's upkeep.</gray>"
+  # <items>: a few, with this between the last two.
+  or: " or "
+  a-day: "<count> a day: <items>"
+  # <worker>
+  sure: "<white>Take on a <worker>?</white>"
+  # <days>
+  sure-storage: "<gray>After <days> days the storage is full. They go on when you take something out.</gray>"
+  sure-change: "<gray>You can swap them for another worker later, once every <days> days.</gray>"
+  sure-yes: "Yes, start"
+  # <worker>, <item>
+  started: "<worker><color:#c084fc>:</color> I'll get to work! First up: <item>."
+  makes-now: "<worker><color:#c084fc>:</color> Sure, I'll make <item> from now on."
+  # <items>: a few of the text below it.
+  taken: "<worker><color:#c084fc>:</color> Here you go: <items>."
+  count: "<count> x <item>"
+  # <count>
+  rest: "<color:#a1a1aa>You can't carry the other <count>, so that stays in storage.</color>"
+  nothing: "<worker><color:#c084fc>:</color> Nothing's ready yet. Come back later."
+  no-room: "<worker><color:#c084fc>:</color> You can't carry anything more. Make some room first."
+  # After a crash. <items>
+  owed: "<worker><color:#c084fc>:</color> You forgot something last time! Here: <items>."
+  # <town>
+  too-far: "<color:#ff6b81>You have to be in <town> to take things.</color>"
+  visitor: "<worker><color:#c084fc>:</color> Hi! I work for <town>, so what I make is for them."
+  # When giving up a town.
+  lost: "<color:#ff6b81>What's in the workers' storage is gone too. Take it out first.</color>"
+  no-job: "<color:#c084fc>Worker:</color> I don't have a job yet. The founder can pick one for me."
+  empty-first: "<color:#ff6b81>Take everything out of the storage first.</color>"
+  have-one: "<color:#ff6b81>The town already has a</color> <worker><color:#ff6b81>.</color>"
+  # <days>
+  wait: "<color:#ff6b81>You can pick another worker again in <days> day(s).</color>"
+
+# The innkeeper of a town, who has a warm meal. <minutes>, <price>
+inn:
+  name: "<color:#c084fc>Innkeeper</color>"
+  title: "FemTowns • Innkeeper"
+  hello: "<white>Sit down! What can I get you?</white>"
+  hello-2: "<gray>A meal is <price>, and you eat it right here. One every hour or so.</gray>"
+  stew: "Traveller's stew"
+  stew-hint: "You're full, and faster for <minutes> minutes"
+  breakfast: "Miner's breakfast"
+  breakfast-hint: "You're full, and dig faster for <minutes> minutes"
+  pie: "Hearty pie"
+  pie-hint: "You're full, and don't get hungry for <minutes> minutes"
+  done: "<color:#c084fc>Innkeeper:</color> There you go! That keeps you going for <minutes> minutes."
+  wait: "<color:#c084fc>Innkeeper:</color> You just ate! Come back in <minutes> minute(s)."
+  too-little: "<color:#c084fc>Innkeeper:</color> A meal is <price>, and you don't have that much."
+  closed: "<color:#c084fc>Innkeeper:</color> The kitchen is closed. This town hasn't paid its upkeep."
 
 # The smith of a town, who repairs what you're holding.
 smith:
+  # Over their head.
+  name: "<color:#c084fc>Smith</color>"
   title: "FemTowns • Smith"
+  closed: "<color:#c084fc>Smith:</color> I'm closed. This town hasn't paid its upkeep."
   # <item>
   question: "<white>Repair your <item>?</white>"
   # <left>, <most>
@@ -288,6 +573,87 @@ smith:
   no-economy: "<color:#ff6b81>Paying doesn't work right now, so the smith can't help you.</color>"
   failed: "<color:#ff6b81>That went wrong, so you got your money back. Tell staff if it keeps happening.</color>"
   not-refunded: "<color:#ff6b81>That went wrong, and you paid <price> for nothing. Tell staff, they can see it in the console.</color>"
+
+# The explorer on the market of a Township. Tells you where something is that nobody has seen yet.
+explorer:
+  # Over their head.
+  name: "<color:#c084fc>Explorer</color>"
+  title: "FemTowns • Explorer"
+  hello: "<color:#c084fc>Explorer:</color> <white>I've been everywhere around here. What are you looking for?</white>"
+  hello-2: "<gray>You hear which way and about how far. Nobody has been there yet. Once a day, in all towns together.</gray>"
+  # <price>
+  price: "<price>"
+  # <place>, <price>
+  question: "<white><place>: do you want to know where one is, for <price>?</white>"
+  only-when-found: "<gray>You only pay when I know one.</gray>"
+  looking: "<color:#c084fc>Explorer:</color> Let me look at my maps..."
+  busy: "<color:#c084fc>Explorer:</color> I'm busy looking at my maps. One moment!"
+  nothing: "<color:#c084fc>Explorer:</color> I don't know one around here that nobody has seen. You don't have to pay."
+  found: "<color:#c084fc>Explorer:</color> Found one! Talk to me again if you forget where it was."
+  # <place>, <blocks>, <direction>, <town>
+  tip: "<color:#a1a1aa><place>: about <blocks> blocks to the <direction> of <town>.</color>"
+  tip-close: "<color:#a1a1aa><place>: very close to <town>.</color>"
+  # <hours>
+  wait: "<color:#c084fc>Explorer:</color> One a day! Come back in <hours> hour(s). This is what I told you last:"
+  closed: "<color:#c084fc>Explorer:</color> I'm closed. This town hasn't paid its upkeep."
+  kind:
+    shipwreck: "Shipwreck"
+    portal: "Ruined portal"
+    temple: "Desert temple"
+    igloo: "Igloo"
+    camp: "Traveller camp"
+    monument: "Ocean monument"
+    trail-ruins: "Trail ruins"
+    trial-chambers: "Trial chambers"
+    mansion: "Woodland mansion"
+
+# Stands at the guard house of a Market Town.
+guard:
+  name: "<color:#c084fc>Guard</color>"
+  # <town>
+  says: "<color:#c084fc>Guard:</color> Welcome to <town>. All quiet here, and I'd like to keep it that way."
+
+# The stable of a Township: three horses a week.
+stable:
+  # Over their head.
+  name: "<color:#c084fc>Stablehand</color>"
+  title: "FemTowns • Stable"
+  # <town>
+  hello: "<color:#c084fc>Stablehand:</color> <white>Welcome to the stable of <town>! These are for sale this week.</white>"
+  hello-2: "<gray>One a week for everyone, in all towns together. New ones come every Monday.</gray>"
+  had-one: "<gray>You bought one this week already. New ones come every Monday.</gray>"
+  closed: "<color:#c084fc>Stablehand:</color> I'm closed. This town hasn't paid its upkeep."
+  sold-out: "<color:#c084fc>Stablehand:</color> They're all sold. New ones come on Monday."
+  # <colour>, one of the words below
+  horse: "<colour> horse"
+  # <hearts>, <speed>, <jump>
+  about: "<gray><hearts> hearts, runs <speed> blocks a second, jumps <jump> blocks high</gray>"
+  # <price>
+  price: "<price>"
+  question: "<white>Buy this horse for <price>?</white>"
+  as-item: "<gray>You get it as an item, tame and with a saddle. Use it on the ground where you want to let it out.</gray>"
+  free-button: "Your free horse"
+  free-hint: "<gray>Every founder gets one horse for free, once.</gray>"
+  take: "Take it"
+  # On the item.
+  how: "<gray>Use it on the ground to let it out. It's yours, and it comes with a saddle.</gray>"
+  sold: "<color:#c084fc>Stablehand:</color> Take good care of it! Use it on the ground where you want to let it out."
+  # <good>: the horse
+  owed: "<color:#c084fc>Stablehand:</color> You forgot your horse last time! Here: <good>"
+  gone: "<color:#c084fc>Stablehand:</color> Someone else was first. That one's sold."
+  had-one-now: "<color:#c084fc>Stablehand:</color> One horse a week. Come back on Monday!"
+  had-free: "<color:#c084fc>Stablehand:</color> You had your free horse already."
+  no-room: "<color:#ff6b81>There's not enough room for a horse here.</color>"
+  not-here: "<color:#ff6b81>You can't let a horse out here.</color>"
+  out: "<color:#7ee8a2>There it is! It's tame and has a saddle.</color>"
+  colour:
+    white: "White"
+    creamy: "Cream"
+    chestnut: "Chestnut"
+    brown: "Brown"
+    black: "Black"
+    gray: "Grey"
+    dark-brown: "Dark brown"
 
 # Only staff see these.
 admin:
@@ -319,8 +685,8 @@ admin:
   camps-work: "<color:#7ee8a2><known> known, <found> found by players</color>"
   # <count>, <most>
   status-towns: "<color:#a1a1aa>Towns:</color> <count> of <most>"
-  commands: "<color:#a1a1aa>/femtowns menu, camps, info, tp, findcamp, spawncamp, removecamp, reload, testmenu, testsmith, landtest</color>"
-  commands-towns: "<color:#a1a1aa>For towns: /femtowns list, info, tp, allow, transfer, rename, helper, remove, repair</color>"
+  commands: "<color:#a1a1aa>/femtowns menu, camps, info, tp, findcamp, spawncamp, removecamp, reload, testmenu, testsmith, buildtest, landtest</color>"
+  commands-towns: "<color:#a1a1aa>For towns: /femtowns list, info, tp, allow, transfer, rename, helper, remove, repair, wait, skipdays</color>"
 
   reloaded: "<color:#7ee8a2>Settings and texts reloaded.</color>"
   # <file>, <problem>
@@ -393,11 +759,16 @@ admin:
     none: "<color:#a1a1aa>There are no towns yet.</color>"
     header: "<color:#c084fc>Towns: <count></color> <color:#a1a1aa>(page <page> of <pages>)</color>"
     line: "<color:#c084fc><town></color> <color:#a1a1aa>by <player>, stage <stage>, at <x>, <z>,</color> <seen>"
+    # <weeks>
+    line-unpaid: "<color:#ff6b81><town> by <player>, at <x>, <z>: <weeks> weeks without upkeep</color> <seen>"
     heading: "<color:#c084fc><town></color>"
     founder: "<gray>Founder:</gray> <white><player></white><gray>,</gray> <seen>"
     place: "<gray>Place:</gray> <white><x>, <z></white> <gray>in <world></gray>"
     helpers: "<gray>Helpers:</gray> <white><helpers></white>"
     stage: "<gray>Stage:</gray> <white><stage></white> <gray>Paid so far:</gray> <white><paid></white>"
+    given: "<gray>Handed in for the next stage:</gray> <white><given></white>"
+    # <upkeep>, <purse>
+    upkeep: "<upkeep> <gray>In the purse:</gray> <white><purse></white>"
     land: "<gray>Land:</gray> <land>"
     land-works: "<color:#7ee8a2>protected by Lands</color>"
     land-gone: "<color:#ff6b81>gone in Lands. It's made again when the founder joins</color>"
@@ -412,7 +783,12 @@ admin:
     already-founder: "<color:#a1a1aa><player> is the founder already.</color>"
     has-town: "<color:#ff6b81><player> already has a town.</color>"
     remove-ask: "<color:#ff6b81>This ends <town> of <player>. It becomes a camp again, its land is free, and nobody gets anything back.</color> Do it again with confirm at the end."
+    # <stage>: Homestead, Township or Market Town
+    stage-ask: "<color:#ff6b81>This makes <town> a <stage> without anyone paying. Trees and builds where the houses and paths come are gone, and so is what was handed in. It counts as if it was paid, and it can't go back down.</color> Do it again with confirm at the end."
+    stage-started: "<color:#7ee8a2><town> is growing to a <stage> now.</color>"
+    stage-only-up: "<color:#ff6b81>That town is there already. A town can only go up.</color>"
     repaired: "<color:#7ee8a2><town> is checked: access, land and villagers.</color>"
+    rebuilt: "<color:#7ee8a2>The buildings of <town> are checked too, and whatever was missing is back.</color>"
     repair-needs-founder: "<color:#a1a1aa>The land of <town> is gone in Lands. It's made again when <player> is online.</color>"
     menu-button: "Towns"
     menu-button-hint: "<count> so far"
@@ -432,6 +808,26 @@ admin:
     remove-title: "Remove <town>?"
     remove-text: "<gray>It becomes a camp again and its land is free. Nobody gets anything back.</gray>"
     keep: "<color:#7ee8a2>Leave it</color>"
+  # A town that didn't pay for four weeks. <town>, <weeks>
+  unpaid:
+    alert: "<color:#ff6b81><bold><town></bold> didn't pay its upkeep for <weeks> weeks. Someone has to decide what happens to it.</color>"
+    what-now: "<color:#a1a1aa>Type</color> <white>/femtowns menu</white> <color:#a1a1aa>and pick</color> <white>Towns</white><color:#a1a1aa>. It's the red one at the top, with everything you can do.</color>"
+    # <town> has quotes when it needs them.
+    commands: "<color:#a1a1aa>Or by command: /femtowns wait <town>, /femtowns transfer <town> (player), /femtowns remove <town></color>"
+    menu-name: "<color:#ff6b81><town></color>"
+    menu-hint: "<color:#ff6b81><weeks> weeks without upkeep</color>"
+    button: "<color:#ff6b81>Decide about the upkeep</color>"
+    wait-button: "Leave it for now"
+    # <weeks>
+    wait-hint: "You hear about it again in <weeks> weeks"
+    waiting: "<color:#7ee8a2><town> stays the way it is. You hear about it again in <weeks> weeks if nothing is paid.</color>"
+    not-needed: "<color:#a1a1aa>There's nothing to decide about <town> right now.</color>"
+    sell-button: "Put it up for sale"
+    sell-hint: "It becomes a camp again, with its houses"
+    sell-title: "Put <town> up for sale?"
+    sell-yes: "Put it up for sale"
+    remove-hint: "It isn't a town or a camp anymore"
+    remove-text: "<gray>The town ends, and the camp can't be bought anymore. The buildings stay, but nothing protects them.</gray>"
 
   # /femtowns testmenu: a menu that does nothing, to check that every kind opens on Java and Bedrock.
   test:

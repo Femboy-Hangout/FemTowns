@@ -45,6 +45,15 @@ class TownCrashIT {
                 s.console("femtowns info Elm", "protected by Lands")
                 assertTrue("Couldn't let" !in s.server.readLog(), "The founder can't get in")
                 assertTrue("owned=0 trusted=0 claimed=0" in s.console("femtowns landtest status Founder", "status Founder:"), "It uses the founder's own slots")
+                // Really opening something, not only Lands saying they may. Far from the fire, where only Lands decides.
+                // They go there first, or that place isn't loaded yet.
+                s.put("Founder", camp.x + 24, camp.z + 2)
+                s.setBlock(camp.x + 24, TownScenes.FLOOR, camp.z, "chest")
+                // Lands gives everyone new its selection tool, and a click with that opens nothing.
+                s.run("clear Founder", 1000)
+                val screens = founder.openedScreenCount()
+                founder.useItemOnBlock(camp.x + 24, TownScenes.FLOOR, camp.z)
+                founder.awaitScreenTitleContaining("", screens)
                 if (!keep) s.console("femtowns remove Elm confirm", "is a traveller camp again")
             }
             assertTrue("owned=0 trusted=0 claimed=0" in s.console("femtowns landtest status Founder", "status Founder:"))
@@ -59,6 +68,8 @@ class TownCrashIT {
             waitAt("claiming")
             s.start()
             s.join("Staff").use { staff -> s.makeStaff("Staff"); camp = s.camp(staff, 520, 520) }
+            // Or the crash forgets what they got a reward for, and they get those 25 twice.
+            s.join("Founder").use { Thread.sleep(1500) }
             // The camp itself has to be in the saved world, or the first crash takes it along.
             server.restart()
             crashWhileBuying("claiming"); waitAt("land"); after("claiming", town = false)

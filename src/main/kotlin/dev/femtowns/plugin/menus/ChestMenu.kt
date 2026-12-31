@@ -43,6 +43,9 @@ internal class ChestMenu(screen: Screen, private val answer: (() -> Unit) -> Uni
             chest.setItem(slot, icon(button.icon, button.label, lore, if (moves) NamedTextColor.YELLOW else NamedTextColor.LIGHT_PURPLE))
             actions[slot] = button.action
         }
+        (screen as? Choices)?.facts?.let { facts ->
+            facts.forEachIndexed { i, fact -> chest.setItem(9 + 1 + (COLUMNS - facts.size) / 2 + i, icon(fact.icon, fact.text, emptyList(), NamedTextColor.WHITE)) }
+        }
         (screen as? Choices)?.pages?.takeIf { it.count > 1 }?.let { pages ->
             val text = Messages.text("menu.page", "page" to pages.page + 1, "pages" to pages.count)
             chest.setItem(size - 5, icon(Material.PAPER, text, emptyList(), NamedTextColor.WHITE))

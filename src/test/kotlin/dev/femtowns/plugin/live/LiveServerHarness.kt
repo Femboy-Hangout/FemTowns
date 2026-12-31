@@ -150,6 +150,7 @@ class LiveServerHarness(
     private fun launch(timeout: Duration) {
         val serverJar = ensureServerJar()
         // Or the "Done" line of the run before would count for this one. It stays readable next to it.
+        keepLog()
         if (Files.exists(latestLog)) Files.move(latestLog, latestLog.resolveSibling("before-restart.log"), StandardCopyOption.REPLACE_EXISTING)
         val stdoutLog = serverDir.resolve("live-stdout.log")
         val stderrLog = serverDir.resolve("live-stderr.log")
@@ -193,6 +194,9 @@ class LiveServerHarness(
             val file = settings.resolve(name)
             if (Files.isRegularFile(file)) Files.copy(file, target.resolve(name), StandardCopyOption.REPLACE_EXISTING)
         }
+        // Lands only lets people claim in the worlds on its list.
+        val config = target.resolve("config.yml")
+        if (normalWorld && Files.isRegularFile(config)) Files.writeString(config, Files.readString(config).replace(Regex("claim-worlds_list:(\\r?\\n)( *)- 'world'")) { "${it.value}${it.groupValues[1]}${it.groupValues[2]}- '$NORMAL_WORLD'" })
     }
 
     /** Swaps the plugin's jar for the same one under another name, like an update does. */
@@ -201,6 +205,13 @@ class LiveServerHarness(
         Files.copy(pluginJar, folder.resolve(newName), StandardCopyOption.REPLACE_EXISTING)
         // Windows doesn't let go of a jar that's in use. A server on Linux does.
         runCatching { Files.delete(folder.resolve(pluginJar.fileName)) }
+    }
+
+    /** While it's off: the old jar goes and [jar] comes. Everything else stays, like when staff update it. */
+    fun update(jar: Path) {
+        val folder = serverDir.resolve("plugins")
+        Files.delete(folder.resolve(pluginJar.fileName))
+        Files.copy(jar, folder.resolve(jar.fileName))
     }
 
     fun sendConsoleCommand(command: String) {
@@ -268,7 +279,18 @@ class LiveServerHarness(
         return logText
     }
 
+    /** The next test throws the logs away, so every one is kept in `target/server-logs`. */
+    private fun keepLog() {
+        if (!Files.exists(latestLog)) return
+        val test = Thread.currentThread().stackTrace.map { it.className.substringAfterLast('.') }.firstOrNull { it.endsWith("IT") } ?: "test"
+        runCatching { Files.copy(latestLog, Files.createDirectories(repoRoot.resolve("target/server-logs")).resolve("${System.currentTimeMillis()}-$test.log")) }
+    }
+
     override fun close() {
+        try { shutDown() } finally { keepLog() }
+    }
+
+    private fun shutDown() {
         val proc = process ?: return
         if (proc.isAlive) {
             runCatching { sendConsoleCommand("stop") }

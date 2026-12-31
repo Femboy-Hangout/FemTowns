@@ -63,6 +63,7 @@ class Claiming(
         val now = System.currentTimeMillis()
         return when {
             world == null || camps.get(camp.id)?.removed != false || towns.atCamp(camp.id) != null -> Messages.text("claim.taken")
+            plugin.clearing?.of(camp.id) != null -> Messages.text("claim.clearing", "days" to daysLeft((plugin.clearing!!.of(camp.id)!!.at - now).coerceAtLeast(1)))
             money.name == null -> Messages.text("claim.no-economy")
             towns.foundedBy(player.uniqueId).size >= settings.perPlayer -> Messages.text("claim.has-town")
             towns.all().size >= settings.mostOnServer -> Messages.text("claim.server-full", "most" to settings.mostOnServer)
@@ -72,8 +73,11 @@ class Claiming(
         }
     }
 
-    fun needs(player: Player): Needs {
-        val price = plugin.settings.claim
+    /** Just the camp, or what's built around it too. */
+    fun price(camp: Int): dev.femtowns.plugin.Settings.Claim = plugin.settings.claim.let { plugin.builds?.of(camp)?.claimPrice(it) ?: it }
+
+    fun needs(player: Player, camp: Camp): Needs {
+        val price = price(camp.id)
         val hours = hours(player)
         val least = plugin.settings.towns.playtimeHours
         return Needs(price.money, money.balance(player.uniqueId) ?: 0, price.bread, player.inventory.storageContents.filter(::isBread).sumOf { it!!.amount },
@@ -88,14 +92,14 @@ class Claiming(
     /** On the player's thread, after they said yes to [price]. Everything is checked again, because the question can have been open for long. */
     fun buy(player: Player, camp: Camp, name: String, price: dev.femtowns.plugin.Settings.Claim) {
         val settings = plugin.settings
-        if (settings.claim != price) return say(player, "claim.price-changed")
+        if (price(camp.id) != price) return say(player, "claim.price-changed")
         problem(player, camp)?.let { return player.sendMessage(Messages.chat("claim.cant", "why" to it)) }
-        if (!needs(player).enough) return say(player, "claim.not-enough")
+        if (!needs(player, camp).enough) return say(player, "claim.not-enough")
         if (TownNames.problem(name, settings.towns.badWords) != null) return say(player, "town.name.refused")
         val world = plugin.server.getWorld(camp.world) ?: return
         val y = camp.y ?: return say(player, "claim.failed")
         val landName = lands.freeName(player.name) ?: return say(player, "claim.failed")
-        val (town, refused) = towns.reserve(settings.towns.mostOnServer, settings.towns.perPlayer, camp.id, camp.world, camp.x, camp.z, player.uniqueId, player.name, name, landName)
+        val (town, refused) = towns.reserve(settings.towns.mostOnServer, settings.towns.perPlayer, camp.id, camp.world, camp.x, camp.z, player.uniqueId, player.name, name, landName, plugin.builds?.of(camp.id)?.stage ?: 1)
         if (town == null) return when (refused) {
             TownRegistry.Refused.NAME_TAKEN -> say(player, "town.name.taken")
             TownRegistry.Refused.HAS_TOWN -> player.sendMessage(Messages.chat("claim.cant", "why" to Messages.text("claim.has-town")))
@@ -105,13 +109,13 @@ class Claiming(
         say(player, "claim.busy")
         working += camp.id
         towns.begin(town)
-            .thenCompose { pauseForTest("claiming"); onPlayer(player) { lands.create(player, Location(world, camp.x + 0.5, y.toDouble(), camp.z + 0.5), name, landName) } }
+            .thenCompose { pauseForTest("claiming"); plugin.onPlayer(player) { lands.create(player, Location(world, camp.x + 0.5, y.toDouble(), camp.z + 0.5), name, landName) } }
             .thenCompose { it }
             .thenCompose { land -> pauseForTest("land"); towns.change(town.id) { it.copy(land = land.toString(), state = Town.State.PAYING) } }
-            .thenCompose { pauseForTest("paying"); onPlayer(player) { pay(player, price) } }
+            .thenCompose { pauseForTest("paying"); plugin.onPlayer(player) { pay(player, camp, price) } }
             .thenCompose { stats ->
                 pauseForTest("paid")
-                towns.change(town.id) { it.copy(state = Town.State.ACTIVE, paid = price.money) }.handle { bought, error ->
+                towns.change(town.id) { failForTest("paid"); it.copy(state = Town.State.ACTIVE, paid = price.money) }.handle { bought, error ->
                     if (error == null && bought != null) return@handle stats
                     // Paid but not saved. The row still says PAYING, so if this is the server stopping, the next start finishes it.
                     if (!plugin.isEnabled) throw LandsRefused("the server stopped, the next start finishes it")
@@ -133,8 +137,8 @@ class Claiming(
     private class Stats(val hours: Int, val balance: Long)
 
     /** All in one tick on the player's thread, so nothing can be spent or dropped in between. */
-    private fun pay(player: Player, price: dev.femtowns.plugin.Settings.Claim): Stats {
-        val had = needs(player)
+    private fun pay(player: Player, camp: Camp, price: dev.femtowns.plugin.Settings.Claim): Stats {
+        val had = needs(player, camp)
         if (!had.enough) throw NotPaid("claim.not-enough")
         if (price.money > 0) when (money.take(player.uniqueId, price.money)) {
             Money.Paid.TOO_LITTLE -> throw NotPaid("claim.not-enough")
@@ -165,11 +169,11 @@ class Claiming(
 
     private fun done(player: Player, town: Town, stats: Stats, price: Int) {
         towns.usedAllowance(player.uniqueId)
-        towns.saveStats(stats.hours, stats.balance, price)
+        towns.saveStats("claim", stats.hours, stats.balance, price)
         plugin.logger.info("${player.name} founded the town ${town.name} at ${town.x} ${town.z}")
         plugin.townAccess?.giveSoon(player)
         camps.get(town.camp)?.let { camp -> plugin.server.getWorld(camp.world)?.let { folk.visitNow(camp, it) } }
-        player.scheduler.run(plugin, { for (key in listOf("claim.done", "claim.next-1", "claim.next-2")) player.sendMessage(Messages.chat(key, "town" to town.name)) }, null)
+        player.scheduler.run(plugin, { for (key in listOf("claim.done", "claim.next-1", "claim.next-grow")) player.sendMessage(Messages.chat(key, "town" to town.name)) }, null)
     }
 
     /** Nothing is paid, or it's given back. The land goes first, so a crash in here is tried again at the next start. */
@@ -211,7 +215,7 @@ class Claiming(
     /** What was left halfway when the server stopped. Once Lands has loaded its lands. */
     fun recover() {
         for (town in towns.unfinished()) when (town.state) {
-            Town.State.PAYING -> towns.change(town.id) { it.copy(state = Town.State.ACTIVE, paid = plugin.settings.claim.money) }.whenComplete { _, error ->
+            Town.State.PAYING -> towns.change(town.id) { it.copy(state = Town.State.ACTIVE, paid = price(town.camp).money) }.whenComplete { _, error ->
                 if (error != null) plugin.logger.log(Level.SEVERE, "Couldn't finish the town ${town.name}. The next start tries again.", error)
                 else {
                     plugin.server.getPlayer(town.founder)?.let { plugin.townAccess?.giveSoon(it) }
@@ -239,7 +243,7 @@ class Claiming(
         if (town.id in hopeless || !working.add(town.camp)) return CompletableFuture.completedFuture(false)
         return world.getChunkAtAsync(town.x shr 4, town.z shr 4)
             .thenCompose { lands.deleteLeftover(town.landName, town.founder) }
-            .thenCompose { onPlayer(founder) {
+            .thenCompose { plugin.onPlayer(founder) {
                 val name = lands.freeName(founder.name) ?: throw LandsRefused("no free land name for ${founder.name}")
                 lands.create(founder, Location(world, town.x + 0.5, y.toDouble(), town.z + 0.5), town.name, name).thenApply { it to name }
             } }
@@ -256,34 +260,9 @@ class Claiming(
             }
     }
 
-    private class LeftServer : RuntimeException("They left")
-
-    private fun <T> onPlayer(player: Player, job: () -> T): CompletableFuture<T> {
-        val answer = CompletableFuture<T>()
-        val left = Runnable { answer.completeExceptionally(LeftServer()) }
-        val task = player.scheduler.run(plugin, {
-            try {
-                if (player.isOnline) answer.complete(job()) else left.run()
-            } catch (e: Throwable) {
-                answer.completeExceptionally(e)
-            }
-        }, left)
-        if (task == null) left.run()
-        return answer
-    }
-
     private fun say(player: Player, key: String) = player.sendMessage(Messages.chat(key))
 
     companion object {
         fun daysLeft(millis: Long): Long = (millis + TimeUnit.DAYS.toMillis(1) - 1) / TimeUnit.DAYS.toMillis(1)
-
-        /** Only for the live test, which kills the server while it waits here. */
-        private val pauseAt: String? = System.getProperty("femtowns.pause-at")
-
-        private fun pauseForTest(step: String) {
-            if (pauseAt != step) return
-            java.util.logging.Logger.getLogger("FemTowns").warning("Waiting at '$step' for the test")
-            Thread.sleep(30_000)
-        }
     }
 }
