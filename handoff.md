@@ -30,7 +30,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - Tests with Lands on Paper, 0.13.0: `DailyLimitIT`, `TownshipIT` and `YardEdgeIT` passed. `UpdateIT` found the repair error above, and `UpkeepIT` still expected a full chest to stay in a new yard. Both have to run again with 0.13.1, and so do `UpgradesIT`, `UpgradeCrashIT`, `MarketTownIT`, `UpkeepCrashIT`, `TroubleIT` and `PlaceholdersIT`.
 
 1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and are the yards easy to find.
-2. Someone else reviews the payment code.
+2. Before the SMP: does FemEconomy keep every balance after a restart on MySQL? See [Open](#open). Also ask if its withdraw and deposit are safe from any thread (some refunds run on the database's), and if a withdraw that failed never took money.
 3. The older live tests once more on Folia with this version, before it goes on a Folia server.
 
 ## Tests for 0.13.2
@@ -38,7 +38,8 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - On Paper 26.4.1 with Lands 9.6.0, FemEconomy 1.0-014 and VaultUnlocked 2.21.1. Passed: all unit tests, two tests of `TroubleIT` (the new one where both saves fail, and the one where one fails), `UpkeepCrashIT`, `UpgradeCrashIT`, `TraderIT`, `TownCrashIT` and `UpgradesIT`.
 - `TownsIT` fails after its restart, because FemEconomy forgot every balance on H2, see [Open](#open). 0.13.1 fails in the same way with these jars.
 - `SmithIT` passed up to the real FemItems gear, which wasn't on that computer.
-- Not run: Folia, and the other live tests. No test covers handing over a sale that fails (`Selling`) on a server.
+- CI on GitHub: seven of the eight jobs passed. On Paper, the towns further away failed once on wheat seeds lying in a house. That's not about payments, and the same test passed with 0.13.1.
+- Not run: Folia with Lands, and the other live tests. No test covers handing over a sale that fails (`Selling`) on a server.
 
 ## Tests for 0.12.1
 
@@ -71,7 +72,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - The SMP's villager reroll has to skip town villagers (before milestone 5).
 - A Bedrock player to test with (milestone 1). The test server has VaultUnlocked and FemEconomy now, so buying can be tried there.
 - FemEconomy doesn't log what players pay through VaultUnlocked, so its log won't show what towns cost them. FemEconomy may have to change for that.
-- Someone else should review the payment code before it goes on the SMP.
+- The payment code is reviewed (0.13.2). `Explorer` has no refund, and doesn't need one: the tip is saved before it's paid, and nothing can fail after that.
 - FemEconomy 1.0-013 can lose every balance: when it makes a new H2 database and the server stays on for a few minutes, that first session is gone after a restart, without an error. Seen on Folia 26.3 with only FemEconomy and VaultUnlocked. A database that already existed kept its money. Version 1.0-014 still does it on H2, on Paper 26.4.1, and there it was the second session, so one restart isn't always enough. Not tried on MySQL, which the SMP uses. Until it's fixed, restart once right after a wipe, before players join.
 - If the server crashes within minutes after staff put a camp down with `spawncamp`, the world may not have saved it yet and the camp is empty. Remove it and put it down again.
 - When the world is replaced but Lands keeps its data, the land of old towns still blocks camps in the same spots: Lands goes by the world's name. FemTowns doesn't clean that up. Clear Lands' data too, or staff need a tool for it.
