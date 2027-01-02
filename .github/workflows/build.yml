@@ -33,6 +33,17 @@ jobs:
           path: .mc-test/cache
           key: server-${{ matrix.platform }}-${{ matrix.mc }}-${{ github.run_id }}
           restore-keys: server-${{ matrix.platform }}-${{ matrix.mc }}-
+      # ReloadIT updates from this one with PlugManX.
+      - name: Build 0.12.0 to update from
+        if: matrix.platform == 'paper'
+        run: |
+          git fetch --depth 1 origin 7608564a058e2eb120f06c7bcccf580d7715850c
+          git worktree add "$RUNNER_TEMP/old" FETCH_HEAD
+          cd "$RUNNER_TEMP/old"
+          chmod +x mvnw
+          ./mvnw -B -q package -DskipTests "-Dpaper.api.version=${{ matrix.api }}"
+          mkdir -p "$GITHUB_WORKSPACE/../test-server/old"
+          cp target/femtowns-0.12.0.jar "$GITHUB_WORKSPACE/../test-server/old/"
       # Lands is a paid plugin and never comes here, so LandsProofIT skips itself. Run it by hand before a release.
       - name: Unit tests, then a real server without Lands
         run: |

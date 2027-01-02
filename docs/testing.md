@@ -27,7 +27,7 @@ Lands is a paid plugin, so **its jar never goes in the repo or in CI**. The live
 
 `CampsIT` makes a new, normal world each time and needs LuckPerms in the test server's `plugins` folder. It's skipped without it, so CI doesn't run it.
 
-`ReloadIT` needs PlugManX there too.
+`ReloadIT` downloads PlugManX and LuckPerms by itself, so CI runs it. To update from an older version it also needs `old/femtowns-0.12.0.jar` in the test server's folder. CI builds that one from its commit.
 
 `TownsIT` and `TownCrashIT` need Lands, LuckPerms, VaultUnlocked and FemEconomy from there. They restart once before they begin: FemEconomy 1.0-013 can forget every balance of the session in which it made its database. `TownCrashIT` kills the server five times on purpose, so it takes a while.
 
@@ -118,6 +118,7 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 | ✅ | A camp in a new, normal world, on Paper 26.4.1 and Folia 26.3 (`CampsIT`): its fire, tents, villagers and horses, being found, the smell, protection, a restart, and the staff commands |
 | ✅ | Its land can't be claimed with Lands 9.8.1 (`LandsProofIT`) |
 | ✅ | `/plugman reload` with PlugManX 3.2.1 on Paper, also with a renamed jar (`ReloadIT`) |
+| ⏳ | Updating from 0.12.0 with `/plugman reload`: the new code runs, not only the new version number (`ReloadIT`) |
 | ✅ | How many there are in a large area, and if making new land gets slower (`NewLandIT`, on Paper): about 1,400 blocks to the nearest one on average, and no slower |
 | ⬜ | By hand, on Java and Bedrock |
 | ⬜ | Next to the SMP's other structure packs |

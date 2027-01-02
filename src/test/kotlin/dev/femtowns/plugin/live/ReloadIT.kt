@@ -7,7 +7,7 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** `/plugman reload FemTowns`, the way staff update it. PlugManX and LuckPerms come from the test server. Paper only. */
+/** `/plugman reload FemTowns`, the way staff update it. Works without Lands. Paper only. */
 class ReloadIT {
     private lateinit var server: LiveServerHarness
 
@@ -31,13 +31,7 @@ class ReloadIT {
     @Test
     fun `everything still works after a reload`() {
         assumeTrue(System.getProperty("live.platform") == "paper", "PlugManX isn't used on Folia")
-        val root = Path.of("").toAbsolutePath()
-        val folder = root.resolveSibling("test-server/paper/plugins")
-        val jars = if (!Files.isDirectory(folder)) emptyList() else Files.list(folder).use { files ->
-            files.filter { it.fileName.toString().matches(Regex("(LuckPerms-Bukkit|PlugManX).*\\.jar")) }.toList()
-        }
-        assumeTrue(jars.size == 2, "No PlugManX and LuckPerms jars")
-        server = LiveServerHarness("paper", System.getProperty("live.mcVersion"), root, Path.of(System.getProperty("femtowns.jar")), null, jars)
+        server = server(NEW)
         server.use {
             server.start()
             FakePlayerClient("Staff", port = server.port).use { staff ->
@@ -64,6 +58,39 @@ class ReloadIT {
         }
     }
 
+    /** The code has to be new too, not only the version it says. Needs `test-server/old/femtowns-0.12.0.jar`, see the workflow. */
+    @Test
+    fun `a reload runs the new version`() {
+        assumeTrue(System.getProperty("live.platform") == "paper", "PlugManX isn't used on Folia")
+        val old = Path.of("").toAbsolutePath().resolveSibling("test-server/old/femtowns-0.12.0.jar")
+        assumeTrue(Files.isRegularFile(old), "No 0.12.0 jar")
+        val version = Regex("femtowns-(.+)\\.jar").matchEntire(NEW.fileName.toString())!!.groupValues[1]
+        server = server(old)
+        server.use {
+            server.start()
+            FakePlayerClient("Staff", port = server.port).use { staff ->
+                staff.connectAndAwaitSpawn()
+                run("lp user Staff permission set femtowns.admin true", 2000)
+                staff.says("femtowns", "FemTowns 0.12.0")
+                // Only 0.12.1 and later can tell this without Lands.
+                val chat = staff.chatCount()
+                staff.sendCommand("femtowns landtest block 0 -61 0")
+                Thread.sleep(2000)
+                assertEquals(emptyList(), staff.chatSince(chat).filter { "is minecraft:" in it }, "That isn't the old version")
+
+                server.swapPluginJar(NEW.fileName.toString(), NEW)
+                reload()
+                staff.says("femtowns", "FemTowns $version")
+                staff.says("femtowns", "Database: works")
+                staff.says("femtowns landtest block 0 -61 0", "block 0 -61 0 is minecraft:")
+                println("PASS 0.12.0 became $version with PlugManX")
+            }
+            server.stopAndAssertClean()
+        }
+    }
+
+    private fun server(jar: Path) = LiveServerHarness("paper", System.getProperty("live.mcVersion"), Path.of("").toAbsolutePath(), jar, null, downloadLuckPerms = true, withPlugMan = true)
+
     private fun reload() {
         val from = server.readLog().length
         server.sendConsoleCommand("plugman reload FemTowns")
@@ -86,5 +113,9 @@ class ReloadIT {
         // Saving works in the new copy, and it still knows what's protected.
         staff.says("femtowns removecamp 99", "no camp with number 99")
         staff.says("femtowns removecamp 1", "confirm")
+    }
+
+    private companion object {
+        val NEW: Path = Path.of(System.getProperty("femtowns.jar"))
     }
 }

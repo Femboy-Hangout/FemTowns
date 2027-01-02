@@ -37,6 +37,8 @@ class LiveServerHarness(
     private val freshWorld: Boolean = false,
     /** For who's staff, when there's no LuckPerms jar here. */
     private val downloadLuckPerms: Boolean = false,
+    /** For `/plugman reload`. Always this version, so it's the same everywhere. */
+    private val withPlugMan: Boolean = false,
 ) : AutoCloseable {
 
     val port: Int = pickFreePort()
@@ -109,6 +111,7 @@ class LiveServerHarness(
         // FemTowns doesn't load without it.
         Files.copy(ensureFloodgate(), pluginsDir.resolve("floodgate-spigot.jar"), StandardCopyOption.REPLACE_EXISTING)
         if (downloadLuckPerms) Files.copy(ensureLuckPerms(), pluginsDir.resolve("LuckPerms.jar"), StandardCopyOption.REPLACE_EXISTING)
+        if (withPlugMan) Files.copy(ensurePlugMan(), pluginsDir.resolve("PlugManX.jar"), StandardCopyOption.REPLACE_EXISTING)
         for (jar in otherPlugins) Files.copy(jar, pluginsDir.resolve(jar.fileName), StandardCopyOption.REPLACE_EXISTING)
         if (landsJar != null) installLands(pluginsDir, landsJar)
         for ((name, source) in pluginFiles) {
@@ -203,9 +206,9 @@ class LiveServerHarness(
     }
 
     /** Swaps the plugin's jar for the same one under another name, like an update does. */
-    fun swapPluginJar(newName: String) {
+    fun swapPluginJar(newName: String, jar: Path = pluginJar) {
         val folder = serverDir.resolve("plugins")
-        Files.copy(pluginJar, folder.resolve(newName), StandardCopyOption.REPLACE_EXISTING)
+        Files.copy(jar, folder.resolve(newName), StandardCopyOption.REPLACE_EXISTING)
         // Windows doesn't let go of a jar that's in use. A server on Linux does.
         runCatching { Files.delete(folder.resolve(pluginJar.fileName)) }
     }
@@ -377,15 +380,19 @@ class LiveServerHarness(
             ?: throw IllegalStateException("Could not extract JSON field '$field' from Fill API response")
     }
 
-    private fun ensureLuckPerms(): Path {
+    private fun ensureLuckPerms() = ensure("LuckPerms", LUCKPERMS, LUCKPERMS_SHA512)
+
+    private fun ensurePlugMan() = ensure("PlugManX", PLUGMAN, PLUGMAN_SHA512)
+
+    private fun ensure(name: String, url: String, sha512: String): Path {
         Files.createDirectories(cacheDir)
-        val jar = cacheDir.resolve(LUCKPERMS.substringAfterLast('/'))
-        if (Files.isRegularFile(jar) && hash(jar, "SHA-512") == LUCKPERMS_SHA512) return jar
-        val part = cacheDir.resolve("luckperms.jar.part")
+        val jar = cacheDir.resolve(url.substringAfterLast('/'))
+        if (Files.isRegularFile(jar) && hash(jar, "SHA-512") == sha512) return jar
+        val part = cacheDir.resolve("${name.lowercase()}.jar.part")
         val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build()
-        val request = HttpRequest.newBuilder(URI.create(LUCKPERMS)).header("User-Agent", USER_AGENT).GET().build()
-        check(client.send(request, HttpResponse.BodyHandlers.ofFile(part)).statusCode() == 200) { "Couldn't download LuckPerms" }
-        check(hash(part, "SHA-512") == LUCKPERMS_SHA512) { "LuckPerms' download is damaged" }
+        val request = HttpRequest.newBuilder(URI.create(url)).header("User-Agent", USER_AGENT).GET().build()
+        check(client.send(request, HttpResponse.BodyHandlers.ofFile(part)).statusCode() == 200) { "Couldn't download $name" }
+        check(hash(part, "SHA-512") == sha512) { "The download of $name is damaged" }
         return Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING)
     }
 
@@ -417,6 +424,8 @@ class LiveServerHarness(
         private const val NORMAL_WORLD = "world-normal"
         private const val LUCKPERMS = "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar"
         private const val LUCKPERMS_SHA512 = "4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f"
+        private const val PLUGMAN = "https://cdn.modrinth.com/data/yro4niHu/versions/j22EUw2Y/PlugManX-3.2.1.jar"
+        private const val PLUGMAN_SHA512 = "69a516b0e13c44b5ed22478804cf9526022d44f89750180c34c72fd94eac0bbddce27abd4032a4edfcfdcf14d56b239b7da61428f25e0d64b4770958a5d0065e"
         private const val USER_AGENT = "plugin-live-test/1.0"
     }
 }
