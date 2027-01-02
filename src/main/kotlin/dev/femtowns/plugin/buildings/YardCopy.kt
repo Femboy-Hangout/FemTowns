@@ -8,7 +8,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
- * What every block of a yard was before anyone could build there, from [bottom] up. Above that it's all air. A block is
+ * What every block of a yard was before anyone could build there, from [bottom] up. Above and below that it's all air. A block is
  * the text the game uses, like `minecraft:oak_stairs[facing=east]`.
  */
 class YardCopy private constructor(val bottom: Int, val width: Int, val depth: Int, private val kinds: List<String>, private val cells: ShortArray) {
@@ -16,7 +16,7 @@ class YardCopy private constructor(val bottom: Int, val width: Int, val depth: I
     val top get() = bottom + height - 1
 
     /** [x] and [z] count from the yard's own corner, [y] is the real height. */
-    fun at(x: Int, y: Int, z: Int): String = if (y > top) AIR else kinds[cells[((y - bottom) * depth + z) * width + x].toInt()]
+    fun at(x: Int, y: Int, z: Int): String = if (y !in bottom..top) AIR else kinds[cells[((y - bottom) * depth + z) * width + x].toInt()]
 
     fun write(): ByteArray {
         val bytes = ByteArrayOutputStream()

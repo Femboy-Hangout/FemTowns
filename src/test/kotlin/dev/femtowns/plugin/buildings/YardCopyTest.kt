@@ -17,6 +17,7 @@ class YardCopyTest {
         for (y in -64..70) for (x in 0 until 16) for (z in 0 until 12) assertEquals(block(x, y, z), copy.at(x, y, z), "$x $y $z")
         assertEquals(70, copy.top)
         assertEquals(YardCopy.AIR, copy.at(3, 71, 5), "Above it there was nothing")
+        assertEquals(YardCopy.AIR, copy.at(3, -65, 5), "Below it there was nothing")
     }
 
     @Test

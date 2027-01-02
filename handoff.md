@@ -8,9 +8,10 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Where things stand (2027-01-02)
 
+- **Version 0.13.1 fixes `/femtowns repair` in a flat world.** It stopped with an error when a yard was less than 8 blocks above the bottom of the world. A chest someone fills in a new yard while the land is being made flat should stay now too, but no test covers that moment.
 - **Version 0.13.0 makes the land of a town flat.** Every building used to pick its own height, so a town on a hill had steps everywhere and its yard could be a hill. Now everything stands as high as the campfire, and a soft slope at the edge goes up or down to the land around it. Nobody has looked at one in game yet.
 - **Camps don't come on steep mountains anymore** (also 0.13.0). In two of seven test towns the flat land ended at a cliff of 20 to 30 blocks. Camps are a bit further apart because of it. `CampSpots` asks the server itself how high the land will be, because Bukkit can't. Check it with every new Minecraft version: it writes a warning when it doesn't work.
-- **Version 0.12.2 has a limit of 3 new towns a day** for the whole server, so they aren't all gone in the first weekend (`towns.new-per-day`). It counts what's already in `ft_towns`, so the database stays the same. `DailyLimitIT` is new and hasn't run yet, it needs Lands.
+- **Version 0.12.2 has a limit of 3 new towns a day** for the whole server, so they aren't all gone in the first weekend (`towns.new-per-day`). It counts what's already in `ft_towns`, so the database stays the same.
 - **Version 0.12.1 marks the yards.** In 0.12.0 a yard was just bare ground with sparks for 20 seconds, and nobody could find it. Now every yard has lantern posts on its corners and a sign, also in towns that are there already. The texts have its coordinates, and the sparks last a minute and show from further away.
 - **Version 0.12.0 has everything in the plan up to milestone 7**: Homestead, upkeep, the trader and the innkeeper, workers, Township with the smith and the stable, Market Town, the explorer, and placeholders. 0.5.0 to 0.11.0 were never released on their own, the [history](#history) says what each one added.
 - All unit tests pass, and all live tests pass on Paper 26.4.1. On Folia 26.3 the newest parts pass too, see [Tests for 0.12.0](#tests-for-0120).
@@ -25,7 +26,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 - Look at a town on a hill by hand: does the flat land look good, and the slope around it?
 - Houses from before 0.13.0 keep their height, so an older town can still have a step at a door.
-- The tests that need Lands haven't run with 0.13.0. `TownshipIT` and `UpdateIT` changed for the flat yards, and `DailyLimitIT` has never run.
+- Tests with Lands on Paper, 0.13.0: `DailyLimitIT`, `TownshipIT` and `YardEdgeIT` passed. `UpdateIT` found the repair error above, and `UpkeepIT` still expected a full chest to stay in a new yard. Both have to run again with 0.13.1, and so do `UpgradesIT`, `UpgradeCrashIT`, `MarketTownIT`, `UpkeepCrashIT`, `TroubleIT` and `PlaceholdersIT`.
 
 1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and are the yards easy to find.
 2. Someone else reviews the payment code.
@@ -104,6 +105,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.13.1 | `/femtowns repair` works in a flat world too. A chest someone fills in a new yard while the land is made flat stays where it is, and the text about a full chest in the way also fits yards now |
 | 0.13.0 | The land of a town gets flat when it grows to a Homestead: houses, yards and paths are all as high as the campfire, without steps. Around it there's a slope of up to 14 blocks, a bit uneven, that only changes what nature made. Yards are ready to build on. `/femtowns repair` does the same for a town from before, but its houses keep their height, and so does a yard someone did something in. Camps don't come on steep mountains anymore |
 | 0.12.2 | At most 3 new towns a day for the whole server. When it's full, the camp leader's menu says how many hours to wait. Giving a town up doesn't make room that day, and it's in `config.yml` |
 | 0.12.1 | You can find your yard now: lantern posts on its corners, a sign at the one closest to the campfire, and its coordinates in `/town`. The posts are placed once, and never over something you built. Paths through a camp on a hill have stairs now, and no more blocks in the way. A town from before gets those with `/femtowns repair` |

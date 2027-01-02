@@ -122,7 +122,7 @@ Everything is in `plugins/FemTowns/`. What's in them is explained in [Settings, 
 | Bedrock players get a chest menu instead of a form | Run `/femtowns` and look at the Bedrock line. Behind a proxy, Floodgate has to be on both, with the same `key.pem` |
 | "Lands isn't installed or didn't start" | Without Lands no town can be claimed. Check the console for a Lands error |
 | "There's no room for a town here" | Someone has land less than 5 chunks from the campfire |
-| "There's something with items in it" when starting to build | Empty the chest at the spot it names. It stands where a house or path comes |
+| "There's something with items in it" when starting to build | Empty the chest at the spot it names. It stands where a house, path or yard comes |
 | A town's houses aren't finished, or miss something | `/femtowns repair <town>` |
 | A town's land is gone in Lands | It's made again when the founder joins. See [Towns](docs/towns.md#when-something-goes-wrong) |
 | The smith says paying doesn't work | Run `/femtowns` and look at the Money line. You need VaultUnlocked and an economy that works with it |

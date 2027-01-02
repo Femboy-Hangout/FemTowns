@@ -135,7 +135,7 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 | ✅ | Killing the server at five points of buying and giving up (`TownCrashIT`), on both: never paid for nothing. Afterwards access is given without an error, and the town uses none of the founder's own land slots |
 | ✅ | On Paper: really opening a chest after a crash (`TownCrashIT`), a refund into a full inventory, `/plugman reload` with towns, and a replaced world (`TroubleIT`) |
 | ✅ | At most so many new towns a day (0.12.2): the rules, 40 people at once, and after giving up and a restart (`TownRegistryTest`) |
-| ⬜ | The same on a real server with Lands (`DailyLimitIT`) |
+| ✅ | The same on a real server with Lands (`DailyLimitIT`), on Paper |
 | ⬜ | Lands refusing a chunk halfway. No test yet |
 | ⬜ | By hand, on Java and Bedrock |
 
@@ -228,7 +228,8 @@ Flat land (0.13.0):
 | ✅ | The whole town is level, you can walk up the slope everywhere, it never reaches land someone else can claim, and a new town has no steps (`EarthworksTest`, `PathsTest`) |
 | ⬜ | Camps only where less than a quarter of the land is steep (`CampTest` has the rule, `BuildingsIT` the seven places) |
 | ✅ | On a real server: a yard on a hill, one in a hole, a pond, and seven towns in natural land. Everything is level and the second time nothing changes (`BuildingsIT`) |
-| ⬜ | With Lands: growing (`TownshipIT`), and a yard on a hill from 0.12.0 that nobody used (`UpdateIT`) |
+| ✅ | With Lands, on Paper: growing, also when the server crashes halfway (`TownshipIT`), and the edge of the yard (`YardEdgeIT`) |
+| ⬜ | With Lands: a yard on a hill from 0.12.0 that nobody used (`UpdateIT`), and a chest with things in it where the yard comes (`UpkeepIT`). Both failed on 0.13.0 and have to run again with 0.13.1 |
 | ⬜ | By hand, on Java and Bedrock: does it look good, and is the slope nice to walk on |
 
 Lantern posts and signs at the yards (0.12.1):

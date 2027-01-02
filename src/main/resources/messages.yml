@@ -328,7 +328,7 @@ grow:
   too-little: "<color:#ff6b81>You don't have enough money, so nothing was paid.</color>"
   no-economy: "<color:#ff6b81>Paying doesn't work right now. Tell staff.</color>"
   # <x>, <y>, <z>
-  chest: "<color:#ff6b81>There's something with items in it at <x> <y> <z>, where a building or path comes. Empty it first. Nothing was paid.</color>"
+  chest: "<color:#ff6b81>There's something with items in it at <x> <y> <z>, where the town is going to be. Empty it first. Nothing was paid.</color>"
   # <count>
   gave-back: "<color:#a1a1aa>You got <count> back, because that wasn't needed anymore.</color>"
   now: "<yellow>The builders are at work right now.</yellow>"

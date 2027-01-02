@@ -166,12 +166,12 @@ class BuildingPlacer(private val plugin: Plugin) {
         val highest = maxOf(now, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE))
         val air = Material.AIR.createBlockData()
         val oldStep = isCamp && isStep(at(now + 1))
+        // Nobody loses what's in a chest, also when it got there after we looked.
+        if ((minOf(bottom, to)..highest).any { y -> at(y).let { !isFromNature(it) && (it.getState(false) as? Container)?.let { chest -> (chest as? Lootable)?.lootTable == null && !chest.inventory.isEmpty } == true } }) return emptyList()
         if (now == to && !oldStep && (!wet || outside > 1 || outside == 1 && now <= level)) {
             // Flat already. Flowers stay, a tree in a new yard doesn't.
             return if (isNewYard) (highest downTo now + 1).map(::at).filter { !it.type.isAir && (it.y > now + 1 || !it.isPassable || it.type in MARKS) }.map { it to air } else emptyList()
         }
-        // Nobody loses what's in a chest, also when it got there after we looked.
-        if ((minOf(bottom, to)..highest).any { y -> at(y).let { !isFromNature(it) && (it.getState(false) as? Container)?.let { chest -> (chest as? Lootable)?.lootTable == null && !chest.inventory.isEmpty } == true } }) return emptyList()
         fun mayGo(block: Block) = when {
             // The camp has its own pile of wood, and someone can have a wall of it.
             Tag.LOGS.isTagged(block.type) -> !isCamp && isTree(block)
@@ -228,7 +228,7 @@ class BuildingPlacer(private val plugin: Plugin) {
             var marks = 0
             for (x in xs) for (z in zs) {
                 val old = ground(copy, x - xs.first, z - zs.first)?.first ?: continue
-                for (y in old - 8..maxOf(copy.top, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE))) {
+                for (y in maxOf(old - 8, copy.bottom)..maxOf(copy.top, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE))) {
                     val block = world.getBlockAt(x, y, z)
                     val type = block.type
                     val before = copy.at(x - xs.first, y, z - zs.first).substringBefore('[')

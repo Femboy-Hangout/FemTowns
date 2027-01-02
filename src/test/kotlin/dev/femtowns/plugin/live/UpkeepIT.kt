@@ -27,9 +27,22 @@ class UpkeepIT {
                 val chat = helper.chatCount()
                 helper.clickContainerSlot(invite, 12)
                 s.heard(helper, chat, "You help in Elm now")
-                // Someone's chest was in the yard before. It isn't part of how the yard was.
+                // Someone's chest stands where the yard comes: nothing is paid until it's empty. Then it makes way.
                 s.setBlock(camp.x + 31, floor, camp.z + 31, "chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:3}]}")
-                s.grow(founder, "Elm")
+                val sure = s.untilSureToGrow(founder, "Elm", 5000, "Homestead")
+                val refused = founder.chatCount()
+                founder.clickContainerSlot(sure, TownScenes.YES)
+                s.heard(founder, refused, "something with items in it at ${camp.x + 31} $floor ${camp.z + 31}", 30)
+                assertEquals(5000, s.balance(founder))
+                assertEquals("minecraft:chest", s.block(camp.x + 31, floor, camp.z + 31))
+                s.setBlock(camp.x + 31, floor, camp.z + 31, "air"); s.setBlock(camp.x + 31, floor, camp.z + 31, "chest")
+                // Everything is handed in already.
+                val title = "Grow to a Homestead"
+                val again = s.press(founder, s.press(founder, s.town(founder, "Elm"), title, title), "Start building", "Start building?")
+                val grown = founder.chatCount()
+                founder.clickContainerSlot(again, TownScenes.YES)
+                s.heard(founder, grown, "Elm is a Homestead now", 240)
+                assertEquals("minecraft:air", s.block(camp.x + 31, floor, camp.z + 31), "The empty chest is still in the yard")
                 filling(founder, helper)
                 pausing(founder, rival, staff)
                 deciding(founder, staff)
