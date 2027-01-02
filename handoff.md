@@ -8,6 +8,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Where things stand (2027-01-02)
 
+- **Version 0.13.3 only changes a test.** `BuildingsIT` failed by chance on GitHub when grass left a seed. A few are fine now, but not at the farm (`Drops`). `/femtowns buildtest` also says how many things lie on the ground and where.
 - **Version 0.13.2 fixes what the payment review found.** A refund came before it was saved that the purchase was off. If that save failed too, or the server crashed in between, the next start still finished it, and the player had both. Now the refund comes last (`refundAfter`). Players are also saved right after a repair, a meal and handing in, so a crash can't undo that while the payment stays.
 - **Version 0.13.1 fixes `/femtowns repair` in a flat world.** It stopped with an error when a yard was less than 8 blocks above the bottom of the world. A chest someone fills in a new yard while the land is being made flat should stay now too, but no test covers that moment.
 - **Version 0.13.0 makes the land of a town flat.** Every building used to pick its own height, so a town on a hill had steps everywhere and its yard could be a hill. Now everything stands as high as the campfire, and a soft slope at the edge goes up or down to the land around it. Nobody has looked at one in game yet.
@@ -114,6 +115,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.13.3 | Nothing changes for players. `/femtowns buildtest` says how many things lie on the ground and where |
 | 0.13.2 | Nobody can get a refund and keep what they paid for anymore, when the database breaks or the server crashes at the wrong moment. A crash soon after a repair, a meal or handing in materials doesn't undo it anymore |
 | 0.13.1 | `/femtowns repair` works in a flat world too. A chest someone fills in a new yard while the land is made flat stays where it is, and the text about a full chest in the way also fits yards now |
 | 0.13.0 | The land of a town gets flat when it grows to a Homestead: houses, yards and paths are all as high as the campfire, without steps. Around it there's a slope of up to 14 blocks, a bit uneven, that only changes what nature made. Yards are ready to build on. `/femtowns repair` does the same for a town from before, but its houses keep their height, and so does a yard someone did something in. Camps don't come on steep mountains anymore |

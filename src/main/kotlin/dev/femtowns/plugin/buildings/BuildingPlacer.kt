@@ -541,7 +541,10 @@ class BuildingPlacer(private val plugin: Plugin) {
                 }
             }
             val box = BoundingBox(site.xs.first - 1.0, site.level - 2.0, site.zs.first - 1.0, site.xs.last + 2.0, site.level + 20.0, site.zs.last + 2.0)
-            val items = site.world.getNearbyEntities(box) { it is Item && it.itemStack.type !in FROM_A_LAKE }.map { "${site.plot} dropped ${(it as Item).itemStack.type.key.key}" }
+            val items = site.world.getNearbyEntities(box) { it is Item && it.itemStack.type !in FROM_A_LAKE }.map {
+                val item = (it as Item).itemStack
+                "${site.plot} dropped ${item.amount} ${item.type.key.key} at ${it.location.blockX} ${it.location.blockY} ${it.location.blockZ}"
+            }
             found.complete(wrong + items)
         }
         return found
