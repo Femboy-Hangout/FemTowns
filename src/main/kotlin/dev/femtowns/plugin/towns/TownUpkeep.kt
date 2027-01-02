@@ -108,14 +108,12 @@ class TownUpkeep(private val plugin: FemTownsPlugin, private val towns: TownRegi
         }.thenCompose {
             pauseForTest("purse-paid")
             towns.change(id) { failForTest("purse-paid"); filled(it) }.handle { now, error ->
-                if (error == null && now != null) return@handle now
-                // Paid but not saved, or the town was given up in between. If this is the server stopping, the next start finishes it.
-                if (plugin.isEnabled) {
+                if (error == null && now != null) CompletableFuture.completedFuture(now)
+                // Not saved, or the town was given up in between.
+                else refundAfter(error ?: NotPaid("town.gone"), plugin.isEnabled, callOff = { towns.change(id) { failForTest("call-off"); it.copy(filling = 0) } }) {
                     if (!money.give(player.uniqueId, amount)) plugin.logger.severe("${player.name} (${player.uniqueId}) put $amount in the purse of town $id, which failed, and couldn't be refunded. Give it back by hand.")
-                    forget(id)
                 }
-                throw error ?: NotPaid("town.gone")
-            }
+            }.thenCompose { it }
         }.whenComplete { town, error ->
             if (error == null) {
                 player.sendMessage(Messages.chat("upkeep.filled", "price" to money.format(amount), "town" to town.name, "days" to daysLeft(town)))
@@ -123,6 +121,11 @@ class TownUpkeep(private val plugin: FemTownsPlugin, private val towns: TownRegi
                 return@whenComplete
             }
             val cause = generateSequence(error) { it.cause }.last()
+            if (error.isStillPaid) {
+                plugin.logger.log(Level.SEVERE, "${player.name} put $amount in the purse of town $id, but it couldn't be saved. It's in there at the next start, so don't refund them.", error)
+                if (plugin.isEnabled) player.sendMessage(Messages.chat("town.paid-later"))
+                return@whenComplete
+            }
             if (cause is LeftServer) return@whenComplete
             if (cause !is NotPaid) plugin.logger.log(Level.SEVERE, "Couldn't fill the purse of town $id.", error)
             player.sendMessage(Messages.chat((cause as? NotPaid)?.key ?: "town.failed"))

@@ -8,6 +8,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Where things stand (2027-01-02)
 
+- **Version 0.13.2 fixes what the payment review found.** A refund came before it was saved that the purchase was off. If that save failed too, or the server crashed in between, the next start still finished it, and the player had both. Now the refund comes last (`refundAfter`). Players are also saved right after a repair, a meal and handing in, so a crash can't undo that while the payment stays.
 - **Version 0.13.1 fixes `/femtowns repair` in a flat world.** It stopped with an error when a yard was less than 8 blocks above the bottom of the world. A chest someone fills in a new yard while the land is being made flat should stay now too, but no test covers that moment.
 - **Version 0.13.0 makes the land of a town flat.** Every building used to pick its own height, so a town on a hill had steps everywhere and its yard could be a hill. Now everything stands as high as the campfire, and a soft slope at the edge goes up or down to the land around it. Nobody has looked at one in game yet.
 - **Camps don't come on steep mountains anymore** (also 0.13.0). In two of seven test towns the flat land ended at a cliff of 20 to 30 blocks. Camps are a bit further apart because of it. `CampSpots` asks the server itself how high the land will be, because Bukkit can't. Check it with every new Minecraft version: it writes a warning when it doesn't work.
@@ -31,6 +32,13 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and are the yards easy to find.
 2. Someone else reviews the payment code.
 3. The older live tests once more on Folia with this version, before it goes on a Folia server.
+
+## Tests for 0.13.2
+
+- On Paper 26.4.1 with Lands 9.6.0, FemEconomy 1.0-014 and VaultUnlocked 2.21.1. Passed: all unit tests, two tests of `TroubleIT` (the new one where both saves fail, and the one where one fails), `UpkeepCrashIT`, `UpgradeCrashIT`, `TraderIT`, `TownCrashIT` and `UpgradesIT`.
+- `TownsIT` fails after its restart, because FemEconomy forgot every balance on H2, see [Open](#open). 0.13.1 fails in the same way with these jars.
+- `SmithIT` passed up to the real FemItems gear, which wasn't on that computer.
+- Not run: Folia, and the other live tests. No test covers handing over a sale that fails (`Selling`) on a server.
 
 ## Tests for 0.12.1
 
@@ -64,7 +72,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 - A Bedrock player to test with (milestone 1). The test server has VaultUnlocked and FemEconomy now, so buying can be tried there.
 - FemEconomy doesn't log what players pay through VaultUnlocked, so its log won't show what towns cost them. FemEconomy may have to change for that.
 - Someone else should review the payment code before it goes on the SMP.
-- FemEconomy 1.0-013 can lose every balance: when it makes a new H2 database and the server stays on for a few minutes, that first session is gone after a restart, without an error. Seen on Folia 26.3 with only FemEconomy and VaultUnlocked. A database that already existed kept its money. Not tried on MySQL or a newer version. Until it's fixed, restart once right after a wipe, before players join.
+- FemEconomy 1.0-013 can lose every balance: when it makes a new H2 database and the server stays on for a few minutes, that first session is gone after a restart, without an error. Seen on Folia 26.3 with only FemEconomy and VaultUnlocked. A database that already existed kept its money. Version 1.0-014 still does it on H2, on Paper 26.4.1, and there it was the second session, so one restart isn't always enough. Not tried on MySQL, which the SMP uses. Until it's fixed, restart once right after a wipe, before players join.
 - If the server crashes within minutes after staff put a camp down with `spawncamp`, the world may not have saved it yet and the camp is empty. Remove it and put it down again.
 - When the world is replaced but Lands keeps its data, the land of old towns still blocks camps in the same spots: Lands goes by the world's name. FemTowns doesn't clean that up. Clear Lands' data too, or staff need a tool for it.
 - Not checked yet: Lands' weekly upkeep with a real economy, expiry of an old town, projectiles at a town's edge, and Lands refusing a chunk halfway.
@@ -105,6 +113,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.13.2 | Nobody can get a refund and keep what they paid for anymore, when the database breaks or the server crashes at the wrong moment. A crash soon after a repair, a meal or handing in materials doesn't undo it anymore |
 | 0.13.1 | `/femtowns repair` works in a flat world too. A chest someone fills in a new yard while the land is made flat stays where it is, and the text about a full chest in the way also fits yards now |
 | 0.13.0 | The land of a town gets flat when it grows to a Homestead: houses, yards and paths are all as high as the campfire, without steps. Around it there's a slope of up to 14 blocks, a bit uneven, that only changes what nature made. Yards are ready to build on. `/femtowns repair` does the same for a town from before, but its houses keep their height, and so does a yard someone did something in. Camps don't come on steep mountains anymore |
 | 0.12.2 | At most 3 new towns a day for the whole server. When it's full, the camp leader's menu says how many hours to wait. Giving a town up doesn't make room that day, and it's in `config.yml` |

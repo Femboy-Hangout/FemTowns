@@ -8,6 +8,7 @@ import dev.femtowns.plugin.economy.buy
 import dev.femtowns.plugin.menus.Button
 import dev.femtowns.plugin.menus.Choices
 import dev.femtowns.plugin.menus.Menus
+import dev.femtowns.plugin.storage.saveNow
 import dev.femtowns.plugin.towns.TownRegistry
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
@@ -76,6 +77,7 @@ class Innkeeper(private val plugin: Plugin, private val towns: TownRegistry, pri
         else money.buy(player.uniqueId, price, { plugin.logger.log(Level.SEVERE, "The innkeeper couldn't serve ${player.name}.", it) }, serve)
         when (result) {
             Purchase.DONE -> {
+                player.saveNow(plugin.logger)
                 player.playSound(Sound.sound(Key.key("entity.player.burp"), Sound.Source.NEUTRAL, 1f, 1f))
                 say(player, "inn.done", "minutes" to minutes)
             }

@@ -5,6 +5,12 @@ import org.bukkit.entity.Player
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
 import java.util.logging.Level
+import java.util.logging.Logger
+
+/** On their own thread. What they carry is normally only saved every few minutes, so a crash would undo it, but not what they paid. */
+internal fun Player.saveNow(logger: Logger) {
+    runCatching { saveData() }.onFailure { logger.log(Level.WARNING, "Couldn't save $name after they got or gave something.", it) }
+}
 
 /**
  * What someone got from us lately. It's in the same file as their inventory and saved in one go, so after a crash it always
@@ -20,7 +26,7 @@ class Receipts(private val plugin: Plugin) {
     /** Right after giving it, on the player's thread. From here on it's in their inventory for good. */
     fun sign(player: Player, id: String) {
         player.persistentDataContainer.set(key, PersistentDataType.STRING, (all(player) + id).takeLast(KEEP).joinToString(";"))
-        runCatching { player.saveData() }.onFailure { plugin.logger.log(Level.WARNING, "Couldn't save ${player.name} after they got something.", it) }
+        player.saveNow(plugin.logger)
     }
 
     private companion object {

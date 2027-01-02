@@ -231,6 +231,8 @@ town:
   left: "<color:#a1a1aa><town> is a traveller camp again.</color>"
   gone: "<color:#ff6b81>That's not your town anymore.</color>"
   failed: "<color:#ff6b81>That didn't work. Tell staff if it keeps happening.</color>"
+  # It's paid, but the database didn't save it.
+  paid-later: "<color:#ff6b81>It's paid, but it couldn't be saved yet. You get it after the next server restart. Please tell staff.</color>"
   not-founder: "<color:#ff6b81>You don't have a town of your own. Type /town to see how to get one.</color>"
   not-online: "<color:#ff6b81><player> isn't online.</color>"
   pick-player: "<white>Who?</white>"
@@ -470,6 +472,8 @@ trader:
   paused: "<color:#c084fc>Trader:</color> I'm closed. This town hasn't paid its upkeep."
   gone: "<color:#ff6b81>This isn't a town anymore.</color>"
   failed: "<color:#ff6b81>That went wrong, so you didn't pay anything. Tell staff if it keeps happening.</color>"
+  # It's paid, but handing it over went wrong.
+  paid-later: "<color:#ff6b81>It's paid, but something went wrong. You get it when you join after the next server restart. Please tell staff.</color>"
   # After a crash. <good>
   owed: "<color:#c084fc>Trader:</color> You forgot something last time! Here: <good>."
 

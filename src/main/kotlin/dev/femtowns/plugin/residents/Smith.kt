@@ -6,6 +6,7 @@ import dev.femtowns.plugin.economy.Purchase
 import dev.femtowns.plugin.economy.buy
 import dev.femtowns.plugin.menus.Confirm
 import dev.femtowns.plugin.menus.Menus
+import dev.femtowns.plugin.storage.saveNow
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
@@ -60,6 +61,7 @@ class Smith(private val menus: Menus, private val money: Money, private val logg
         }
         when (result) {
             Purchase.DONE -> {
+                player.saveNow(logger)
                 player.playSound(Sound.sound(Key.key("block.smithing_table.use"), Sound.Source.NEUTRAL, 1f, 1f))
                 player.sendMessage(Messages.text("smith.done", "item" to seen.effectiveName(), "price" to money.format(price)))
             }

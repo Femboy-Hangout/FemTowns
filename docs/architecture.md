@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.13.1)
+## What exists (0.13.2)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -116,6 +116,8 @@ A menu is described once as a `Screen` and opened with `Menus.open`, so a featur
 
 - Everything goes through `Money`. The economy is looked up every time, because it can start after FemTowns or be reloaded.
 - `Money.buy` remembers nothing. If the server crashes right in the middle, a repair or its price can get lost. That's fine for a repair, not for buying a camp, see below.
+- What a player carries is normally saved every few minutes, but money almost at once. So after a repair, a meal or handing in materials we save the player right away (`Player.saveNow`).
+- **A refund comes last.** `refundAfter` first saves that the purchase is off, and only then gives the money back. If that can't be saved there's no refund, because the next start finishes the purchase. The other way round someone could have both.
 - FemEconomy doesn't write payments through VaultUnlocked in its transaction log. Its log only has other plugins that write to it themselves.
 
 ## Buying a camp
@@ -130,7 +132,7 @@ At the next start, `CLAIMING` is undone and `PAYING` is finished: a free camp is
 
 - `TownRegistry.reserve` checks everything that can't be true twice (the camp, the name, one town per player, the most on the server) in one go.
 - The database writes to the disk on every commit (`WRITE_DELAY=0`). H2 normally waits up to half a second.
-- `-Dfemtowns.pause-at=<step>` makes `Claiming` wait there for 30 seconds. `TownCrashIT` uses it to kill the server at that point. `-Dfemtowns.fail-at=<step>` makes saving fail there.
+- `-Dfemtowns.pause-at=<step>` makes `Claiming` wait there for 30 seconds. `TownCrashIT` uses it to kill the server at that point. `-Dfemtowns.fail-at=<step>` makes saving fail there. More steps go with a comma, and `call-off` is saving that a purchase is off.
 - Lands can lose a land in a crash. `Claiming.remakeLand` makes it again, but needs the founder online, because Lands does.
 
 ## Placing buildings

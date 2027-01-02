@@ -169,6 +169,7 @@ Who changed what is in the console and the database.
 ## When something goes wrong
 
 - **The server stops while someone is buying.** If nothing was paid yet, it's a camp again. If it may have been paid, they get the town, and the console says so. The worst that can happen is that someone gets a camp for free.
+- **Something is paid, but the database can't save it** (a full disk, for example). Normally the money comes back. If that can't be saved either, the player hears that they get it after the next restart, and the console says not to refund them. Fix the disk first, then restart.
 - **The server stops while a town grows.** Building goes on after the restart. If it stopped in the middle of paying, the town grows, and the console says so.
 - **The server stops while someone fills the purse.** The money is in the purse after the restart, and the console says so. If it was never taken, it was free.
 - **The server stops while someone buys from the trader or the stable.** They get it a few seconds after they join again, and the console says so. If the money was never taken, it was free.

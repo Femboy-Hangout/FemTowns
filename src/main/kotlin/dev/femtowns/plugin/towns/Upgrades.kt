@@ -11,6 +11,7 @@ import dev.femtowns.plugin.buildings.Upkeep
 import dev.femtowns.plugin.camps.Camp
 import dev.femtowns.plugin.camps.CampRegistry
 import dev.femtowns.plugin.economy.Money
+import dev.femtowns.plugin.storage.saveNow
 import org.bukkit.Location
 import net.kyori.adventure.text.Component
 import org.bukkit.Statistic
@@ -73,6 +74,8 @@ class Upgrades(
                 plugin.logger.log(Level.SEVERE, "Couldn't save what ${player.name} handed in, so they get it back.", error)
             }
             if (kept < amount) giveBack(player, taken, amount - kept)
+            // Or after a crash the town has it and they do too. If they left, it's saved already.
+            if (kept > 0) plugin.onPlayer(player) { player.saveNow(plugin.logger) }
         }
         return town.copy(given = materials(town).with(material, amount).given)
     }
@@ -148,12 +151,11 @@ class Upgrades(
             .thenCompose {
                 pauseForTest("grow-paid")
                 towns.change(id) { failForTest("grow-paid"); paid(it) }.handle { grown, error ->
-                    if (error == null && grown != null) return@handle grown
-                    // Paid but not saved. If this is the server stopping, the next start finishes it.
-                    if (plugin.isEnabled && !money.give(player.uniqueId, price)) plugin.logger.severe("${player.name} (${player.uniqueId}) paid $price to grow ${town.name}, which failed, and couldn't be refunded. Give it back by hand.")
-                    if (plugin.isEnabled) towns.change(id) { it.copy(growing = null) }
-                    throw error ?: IllegalStateException("The town is gone")
-                }
+                    if (error == null && grown != null) CompletableFuture.completedFuture(grown)
+                    else refundAfter(error ?: IllegalStateException("The town is gone"), plugin.isEnabled, callOff = { towns.change(id) { failForTest("call-off"); it.copy(growing = null) } }) {
+                        if (price > 0 && !money.give(player.uniqueId, price)) plugin.logger.severe("${player.name} (${player.uniqueId}) paid $price to grow ${town.name}, which failed, and couldn't be refunded. Give it back by hand.")
+                    }
+                }.thenCompose { it }
             }
             .whenComplete { grown, error ->
                 starting -= id
@@ -162,6 +164,11 @@ class Upgrades(
                     return@whenComplete start(grown)
                 }
                 val cause = generateSequence(error) { it.cause }.last()
+                if (error.isStillPaid) {
+                    plugin.logger.log(Level.SEVERE, "${player.name} paid to grow ${town.name}, but it couldn't be saved. It grows at the next start, so don't refund them.", error)
+                    if (plugin.isEnabled) player.sendMessage(Messages.chat("town.paid-later"))
+                    return@whenComplete
+                }
                 if (cause is LeftServer) return@whenComplete
                 if (cause !is NotPaid) plugin.logger.log(Level.SEVERE, "Couldn't grow the town ${town.name}.", error)
                 player.sendMessage((cause as? NotPaid)?.text ?: Messages.chat("town.failed"))

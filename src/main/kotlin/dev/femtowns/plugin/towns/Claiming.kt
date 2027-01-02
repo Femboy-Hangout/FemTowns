@@ -19,7 +19,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CompletionException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
@@ -130,17 +129,19 @@ class Claiming(
             .thenCompose { stats ->
                 pauseForTest("paid")
                 towns.change(town.id) { failForTest("paid"); it.copy(state = Town.State.ACTIVE, paid = price.money) }.handle { bought, error ->
-                    if (error == null && bought != null) return@handle stats
-                    // Paid but not saved. The row still says PAYING, so if this is the server stopping, the next start finishes it.
-                    if (!plugin.isEnabled) throw LandsRefused("the server stopped, the next start finishes it")
-                    giveBack(player, price)
-                    throw CompletionException(error ?: IllegalStateException("The town is gone"))
-                }
+                    if (error == null && bought != null) CompletableFuture.completedFuture(stats)
+                    else refundAfter(error ?: IllegalStateException("The town is gone"), plugin.isEnabled,
+                        callOff = { towns.change(town.id) { failForTest("call-off"); it.copy(state = Town.State.LEAVING) } }, refund = { giveBack(player, price) })
+                }.thenCompose { it }
             }
             .whenComplete { stats, error ->
                 if (error == null) {
                     working -= camp.id
                     done(player, towns.get(town.id) ?: return@whenComplete, stats, price.money)
+                } else if (error.isStillPaid) {
+                    working -= camp.id
+                    plugin.logger.log(Level.SEVERE, "${player.name} paid for the town ${town.name}, but it couldn't be saved. They get it at the next start, so don't refund them.", error)
+                    if (plugin.isEnabled) player.sendMessage(Messages.chat("town.paid-later"))
                 } else if (plugin.isEnabled) undo(town, error) { reason -> player.scheduler.run(plugin, { player.sendMessage(Messages.chat(reason)) }, null) }
             }
     }
@@ -154,11 +155,6 @@ class Claiming(
     private fun pay(player: Player, camp: Camp, price: dev.femtowns.plugin.Settings.Claim): Stats {
         val had = needs(player, camp)
         if (!had.enough) throw NotPaid("claim.not-enough")
-        if (price.money > 0) when (money.take(player.uniqueId, price.money)) {
-            Money.Paid.TOO_LITTLE -> throw NotPaid("claim.not-enough")
-            Money.Paid.NOT_WORKING -> throw NotPaid("claim.failed")
-            Money.Paid.YES -> Unit
-        }
         var left = price.bread
         val items = player.inventory.storageContents
         for (i in items.indices) {
@@ -167,6 +163,12 @@ class Claiming(
             val taken = minOf(left, item!!.amount)
             left -= taken
             items[i] = if (taken == item.amount) null else item.clone().also { it.amount -= taken }
+        }
+        // Last, so nothing can go wrong anymore once it's paid.
+        if (price.money > 0) when (money.take(player.uniqueId, price.money)) {
+            Money.Paid.TOO_LITTLE -> throw NotPaid("claim.not-enough")
+            Money.Paid.NOT_WORKING -> throw NotPaid("claim.failed")
+            Money.Paid.YES -> Unit
         }
         player.inventory.storageContents = items
         return Stats(had.hasHours, had.balance)
@@ -194,7 +196,7 @@ class Claiming(
     /** Nothing is paid, or it's given back. The land goes first, so a crash in here is tried again at the next start. */
     private fun undo(town: Town, error: Throwable, tell: (String) -> Unit) {
         val cause = generateSequence(error) { it.cause }.last()
-        if (cause !is NotPaid && cause !is LeftServer) plugin.logger.log(Level.WARNING, "Couldn't make the town ${town.name} for ${town.founderName}. Nothing was paid.", cause)
+        if (cause !is NotPaid && cause !is LeftServer) plugin.logger.log(Level.WARNING, "Couldn't make the town ${town.name} for ${town.founderName}. Nothing was paid, or it was given back.", cause)
         towns.change(town.id) { it.copy(state = Town.State.LEAVING) }.thenCompose { end(town) }.whenComplete { _, failed ->
             working -= town.camp
             if (failed != null) plugin.logger.log(Level.SEVERE, "Couldn't clean up the town ${town.name}. The next start tries again.", failed)

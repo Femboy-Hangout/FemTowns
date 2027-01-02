@@ -68,6 +68,53 @@ class TroubleIT {
         }
     }
 
+    /** The database breaks for longer, so it can't be saved that it's off either. Then there's no refund, or they'd have both after a restart. */
+    @Test
+    fun `nobody gets a refund and what they paid for`() {
+        val s = TownScenes()
+        s.server.use { server ->
+            server.javaOptions = listOf("-Dfemtowns.fail-at=paid,grow-paid,purse-paid,call-off")
+            s.start()
+            val camp = s.join("Staff").use { staff -> s.makeStaff("Staff"); s.camp(staff, 520, 520) }
+            // Not restart(): that wants a log without errors, and these have the ones we asked for.
+            fun again() { Thread.sleep(1000); server.close(); server.startAgain() }
+            s.join("Founder").use { founder ->
+                Thread.sleep(4000)
+                s.rich("Founder")
+                s.console("femtowns allow Founder", "without waiting")
+                val sure = s.untilSure(founder, s.talkToLeader(founder, camp, "Traveller camp"), "Elm")
+                val chat = founder.chatCount()
+                founder.clickContainerSlot(sure, TownScenes.YES)
+                s.heard(founder, chat, "couldn't be saved yet", 40)
+                assertEquals(500, s.balance(founder), "Refunded, and the next start gives them the town too")
+            }
+            again()
+            s.console("femtowns info Elm", "Stage: 1 ")
+            s.join("Founder").use { founder ->
+                Thread.sleep(3000)
+                assertEquals(500, s.balance(founder))
+                val sure = s.untilSureToGrow(founder, "Elm")
+                val chat = founder.chatCount()
+                founder.clickContainerSlot(sure, TownScenes.YES)
+                s.heard(founder, chat, "couldn't be saved yet", 60)
+                assertEquals(2500, s.balance(founder), "Refunded, and the town still grows at the next start")
+            }
+            again()
+            server.awaitLog(Regex("The buildings of Elm are finished"), Duration.ofSeconds(180))
+            s.console("femtowns info Elm", "Stage: 2 ")
+            s.join("Founder").use { founder ->
+                Thread.sleep(3000)
+                val chat = founder.chatCount()
+                founder.clickContainerSlot(s.press(founder, s.town(founder, "Elm"), "The town's purse", "purse"), 12)
+                s.heard(founder, chat, "couldn't be saved yet", 40)
+                assertEquals(2350, s.balance(founder), "Refunded, and it's in the purse at the next start")
+            }
+            again()
+            assertTrue("In the purse: 150" in s.console("femtowns info Elm", "Upkeep:"))
+            println("PASS nobody got both")
+        }
+    }
+
     @Test
     fun `Lands and the world lose everything`() {
         val s = TownScenes()

@@ -5,8 +5,10 @@ import dev.femtowns.plugin.economy.Money
 import dev.femtowns.plugin.storage.Receipts
 import dev.femtowns.plugin.towns.LeftServer
 import dev.femtowns.plugin.towns.failForTest
+import dev.femtowns.plugin.towns.isStillPaid
 import dev.femtowns.plugin.towns.onPlayer
 import dev.femtowns.plugin.towns.pauseForTest
+import dev.femtowns.plugin.towns.refundAfter
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
@@ -29,6 +31,7 @@ class Selling(private val plugin: Plugin, private val sales: Sales, private val 
         val price = wares.price
         if (price > 0 && (money.balance(player.uniqueId) ?: return say(player, "smith.no-economy")) < price) return say(player, "trader.too-little")
         var sale: Sales.Sale? = null
+        var paidForNothing = false
         begin().thenCompose { (begun, refused) ->
             sale = begun ?: throw NotSold(refused!!)
             pauseForTest("trade-paying")
@@ -44,7 +47,7 @@ class Selling(private val plugin: Plugin, private val sales: Sales, private val 
                     failForTest("trade-paid")
                     give(player, wares.items)
                 } catch (e: Exception) {
-                    if (price > 0 && !money.give(player.uniqueId, price)) plugin.logger.severe("${player.name} (${player.uniqueId}) paid $price in a town for nothing and couldn't be refunded. Give it back by hand.")
+                    paidForNothing = price > 0
                     throw e
                 }
                 receipts.sign(player, receipt(sale!!))
@@ -56,12 +59,26 @@ class Selling(private val plugin: Plugin, private val sales: Sales, private val 
                 sales.finish(sold.id).whenComplete { _, failed -> if (failed != null) plugin.logger.log(Level.SEVERE, "Couldn't save that ${player.name} got what they bought.", failed) }
                 return@whenComplete then()
             }
-            val cause = generateSequence(error) { it.cause }.last()
-            if (sold != null) sales.cancel(sold.id)
-            if (cause is LeftServer) return@whenComplete
-            if (cause !is NotSold) plugin.logger.log(Level.SEVERE, "Couldn't sell something to ${player.name}.", error)
-            say(player, (cause as? NotSold)?.key ?: "trader.failed")
+            if (sold == null) return@whenComplete refused(player, error)
+            // The sale goes first. The other way round they could get it after the next start, and have their money too.
+            val off = { sales.cancel(sold.id).whenComplete { _, failed -> if (failed != null) plugin.logger.log(Level.SEVERE, "Couldn't cancel what ${player.name} was buying. They get it at the next start.", failed) } }
+            if (!paidForNothing) { off(); return@whenComplete refused(player, error) }
+            refundAfter<Unit>(error, plugin.isEnabled, off) {
+                if (!money.give(player.uniqueId, price)) plugin.logger.severe("${player.name} (${player.uniqueId}) paid $price in a town for nothing and couldn't be refunded. Give it back by hand.")
+            }.whenComplete { _, after -> refused(player, after) }
         }
+    }
+
+    private fun refused(player: Player, error: Throwable) {
+        val cause = generateSequence(error) { it.cause }.last()
+        if (error.isStillPaid) {
+            plugin.logger.log(Level.SEVERE, "${player.name} paid for something in a town, but didn't get it. They get it when they join after the next start, so don't refund them.", error)
+            if (plugin.isEnabled) say(player, "trader.paid-later")
+            return
+        }
+        if (cause is LeftServer) return
+        if (cause !is NotSold) plugin.logger.log(Level.SEVERE, "Couldn't sell something to ${player.name}.", error)
+        say(player, (cause as? NotSold)?.key ?: "trader.failed")
     }
 
     /** What they were buying when the server crashed. [horses] or everything else. [wares] is null when it doesn't exist anymore. */
