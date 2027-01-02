@@ -134,6 +134,8 @@ claim:
   has-town: "<gray>You already have a town.</gray>"
   # <most>
   server-full: "<gray>There are <most> towns already, and that's the most this server can have.</gray>"
+  # <most>, <hours>
+  enough-today: "<gray>Only <most> new town(s) a day, and that's it for today. Try again in <hours> hour(s).</gray>"
   # <days>
   wait: "<gray>You gave up a town not long ago. You can buy a camp again in <days> day(s).</gray>"
   no-room: "<gray>Someone's land is too close, so there's no room for a town here.</gray>"

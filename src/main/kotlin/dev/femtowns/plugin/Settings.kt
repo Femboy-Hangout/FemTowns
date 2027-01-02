@@ -28,6 +28,8 @@ data class Settings(
 
     data class Towns(
         val mostOnServer: Int = 40,
+        /** 0 = as many as there's room for. */
+        val newPerDay: Int = 3,
         val perPlayer: Int = 1,
         val daysUntilNextClaim: Int = 7,
         val playtimeHours: Int = 5,
@@ -112,6 +114,7 @@ data class Settings(
                 ),
                 towns = Towns(
                     mostOnServer = number("towns.most-on-server", towns.mostOnServer, 0..1000),
+                    newPerDay = number("towns.new-per-day", towns.newPerDay, 0..1000),
                     perPlayer = number("towns.per-player", towns.perPlayer, 1..100),
                     daysUntilNextClaim = number("towns.days-until-next-claim", towns.daysUntilNextClaim, 0..365),
                     playtimeHours = number("towns.playtime-hours", towns.playtimeHours, 0..10_000),

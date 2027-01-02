@@ -34,6 +34,9 @@ class TownScenes(normalWorld: Boolean = false, morePlugins: List<String> = empty
     /** FemEconomy 1.0-013 forgets every balance of the session in which it made its database, so that one ends before anything happens. */
     fun start() {
         server.start()
+        // These tests buy as many towns as they like. DailyLimitIT sets its own.
+        val config = server.serverDir.resolve("plugins/FemTowns/config.yml")
+        Files.writeString(config, Files.readString(config).replace("new-per-day: 3", "new-per-day: 0"))
         server.restart()
     }
 

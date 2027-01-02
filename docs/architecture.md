@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.12.1)
+## What exists (0.12.2)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 

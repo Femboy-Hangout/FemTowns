@@ -25,8 +25,8 @@ class TownRegistryTest {
 
     private fun <T> open(worlds: Set<UUID> = setOf(world), use: (TownRegistry) -> T): T = Database(folder).use { use(TownRegistry(it, worlds::contains)) }
 
-    private fun TownRegistry.ask(camp: Int, player: UUID = alex, name: String = "Elm", most: Int = 40, perPlayer: Int = 1) =
-        reserve(most, perPlayer, camp, world, 100, 200, player, "Alex", name, "Alex_Town")
+    private fun TownRegistry.ask(camp: Int, player: UUID = alex, name: String = "Elm", most: Int = 40, perPlayer: Int = 1, newPerDay: Int = 0, today: Long = 0) =
+        reserve(most, newPerDay, today, perPlayer, camp, world, 100, 200, player, "Alex", name, "Alex_Town")
 
     private fun TownRegistry.buy(camp: Int, player: UUID = alex, name: String = "Elm"): Town {
         val town = assertNotNull(ask(camp, player, name).first)
@@ -149,6 +149,42 @@ class TownRegistryTest {
         assertEquals(TownRegistry.Refused.NAME_TAKEN, towns.ask(2, robin, "ELM").second)
         assertEquals(TownRegistry.Refused.FULL, towns.ask(2, robin, "Oak", most = 1).second)
         assertNotNull(towns.ask(2, robin, "Oak").first)
+        Unit
+    }
+
+    @Test
+    fun `only so many new ones a day, also after giving up and a restart`() {
+        val today = System.currentTimeMillis()
+        open { towns ->
+            // Never paid for, so it doesn't count once it's gone.
+            val failed = towns.ask(9, UUID(0, 9), "Ash").first!!
+            towns.begin(failed).get()
+            assertEquals(1, towns.boughtSince(today), "While someone buys one, its place is taken")
+            towns.change(failed.id) { it.copy(state = Town.State.GONE) }.get()
+            assertEquals(0, towns.boughtSince(today))
+
+            towns.buy(1)
+            val second = towns.buy(2, robin, "Oak")
+            towns.change(second.id) { it.copy(state = Town.State.GONE) }.get()
+            assertEquals(TownRegistry.Refused.TODAY, towns.ask(3, UUID(0, 3), "Fir", newPerDay = 2, today = today).second)
+        }
+        open { towns ->
+            assertEquals(2, towns.boughtSince(today))
+            assertEquals(TownRegistry.Refused.TODAY, towns.ask(3, UUID(0, 3), "Fir", newPerDay = 2, today = today).second)
+            assertEquals(0, towns.boughtSince(System.currentTimeMillis() + 1000), "Tomorrow it starts again")
+            assertNotNull(towns.ask(3, UUID(0, 3), "Fir", newPerDay = 2, today = System.currentTimeMillis() + 1000).first)
+            assertNotNull(towns.ask(4, UUID(0, 4), "Yew", newPerDay = 0, today = today).first, "0 is no limit")
+        }
+    }
+
+    @Test
+    fun `many at once, and not one more than a day allows`() = open { towns ->
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(8)
+        val answers = (1..40).map { n -> pool.submit<Town?> { start.await(); towns.ask(n, UUID(0, n.toLong()), "Town $n", newPerDay = 3).first } }
+        start.countDown()
+        assertEquals(3, answers.count { it.get() != null })
+        pool.shutdown()
         Unit
     }
 

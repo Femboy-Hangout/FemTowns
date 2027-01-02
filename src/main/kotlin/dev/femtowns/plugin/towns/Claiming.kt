@@ -15,6 +15,8 @@ import org.bukkit.Material
 import org.bukkit.Statistic
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
@@ -67,10 +69,21 @@ class Claiming(
             money.name == null -> Messages.text("claim.no-economy")
             towns.foundedBy(player.uniqueId).size >= settings.perPlayer -> Messages.text("claim.has-town")
             towns.all().size >= settings.mostOnServer -> Messages.text("claim.server-full", "most" to settings.mostOnServer)
+            settings.newPerDay > 0 && towns.boughtSince(today()) >= settings.newPerDay -> enoughToday()
             waitUntil != null && now < waitUntil -> Messages.text("claim.wait", "days" to daysLeft(waitUntil - now))
             lands.inTheWay(world, ChunkPos(camp.x shr 4, camp.z shr 4)) != null -> Messages.text("claim.no-room")
             else -> null
         }
+    }
+
+    /** When today began, by the server's clock. */
+    private fun today() = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /** In hours, because midnight on the server isn't midnight for everyone. */
+    private fun enoughToday(): net.kyori.adventure.text.Component {
+        val tomorrow = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val hour = TimeUnit.HOURS.toMillis(1)
+        return Messages.text("claim.enough-today", "most" to plugin.settings.towns.newPerDay, "hours" to (tomorrow - System.currentTimeMillis() + hour - 1).coerceAtLeast(1) / hour)
     }
 
     /** Just the camp, or what's built around it too. */
@@ -99,11 +112,12 @@ class Claiming(
         val world = plugin.server.getWorld(camp.world) ?: return
         val y = camp.y ?: return say(player, "claim.failed")
         val landName = lands.freeName(player.name) ?: return say(player, "claim.failed")
-        val (town, refused) = towns.reserve(settings.towns.mostOnServer, settings.towns.perPlayer, camp.id, camp.world, camp.x, camp.z, player.uniqueId, player.name, name, landName, plugin.builds?.of(camp.id)?.stage ?: 1)
+        val (town, refused) = towns.reserve(settings.towns.mostOnServer, settings.towns.newPerDay, today(), settings.towns.perPlayer, camp.id, camp.world, camp.x, camp.z, player.uniqueId, player.name, name, landName, plugin.builds?.of(camp.id)?.stage ?: 1)
         if (town == null) return when (refused) {
             TownRegistry.Refused.NAME_TAKEN -> say(player, "town.name.taken")
             TownRegistry.Refused.HAS_TOWN -> player.sendMessage(Messages.chat("claim.cant", "why" to Messages.text("claim.has-town")))
             TownRegistry.Refused.FULL -> player.sendMessage(Messages.chat("claim.cant", "why" to Messages.text("claim.server-full", "most" to settings.towns.mostOnServer)))
+            TownRegistry.Refused.TODAY -> player.sendMessage(Messages.chat("claim.cant", "why" to enoughToday()))
             else -> say(player, "claim.taken-now")
         }
         say(player, "claim.busy")

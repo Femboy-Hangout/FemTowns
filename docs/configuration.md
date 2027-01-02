@@ -14,6 +14,7 @@ If a file has a mistake in it, nothing is reloaded and FemTowns keeps using what
 | `camps.smell-distance` | `150` | How many blocks away players smell a camp. `0` turns it off |
 | `camps.announce-found` | `true` | Tell everyone when a camp is found for the first time |
 | `towns.most-on-server` | `40` | Once there are this many towns, no camp can be claimed |
+| `towns.new-per-day` | `3` | New towns a day, for the whole server together. A day starts at midnight on the server's clock, and a town that's given up still counts for that day. `0` = no limit |
 | `towns.per-player` | `1` | Towns one player can have |
 | `towns.days-until-next-claim` | `7` | Days before someone can claim again after giving up their town |
 | `towns.playtime-hours` | `5` | Hours someone has to have played before their first claim. `0` turns it off |

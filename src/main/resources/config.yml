@@ -13,6 +13,9 @@ camps:
 towns:
   # Once the server has this many towns, no camp can be claimed.
   most-on-server: 40
+  # New towns a day, for the whole server together, so they aren't all gone in the first weekend. A day starts at midnight on
+  # the server's clock, and a town that's given up still counts for that day. 0 = no limit.
+  new-per-day: 3
   # Towns one player can have.
   per-player: 1
   # Days before someone can claim again after giving up their town.

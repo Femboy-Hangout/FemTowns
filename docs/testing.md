@@ -134,6 +134,8 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 | ✅ | Buying and running a town, on Paper 26.4.1 and Folia 26.3 (`TownsIT`): too little money, a double click, two buyers at once, leaving halfway, protection, helpers, names, the staff tools, a restart, and giving it up |
 | ✅ | Killing the server at five points of buying and giving up (`TownCrashIT`), on both: never paid for nothing. Afterwards access is given without an error, and the town uses none of the founder's own land slots |
 | ✅ | On Paper: really opening a chest after a crash (`TownCrashIT`), a refund into a full inventory, `/plugman reload` with towns, and a replaced world (`TroubleIT`) |
+| ✅ | At most so many new towns a day (0.12.2): the rules, 40 people at once, and after giving up and a restart (`TownRegistryTest`) |
+| ⬜ | The same on a real server with Lands (`DailyLimitIT`) |
 | ⬜ | Lands refusing a chunk halfway. No test yet |
 | ⬜ | By hand, on Java and Bedrock |
 

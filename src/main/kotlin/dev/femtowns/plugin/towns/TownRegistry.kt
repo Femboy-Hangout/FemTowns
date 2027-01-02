@@ -27,6 +27,8 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
     /** Asked for every block that changes, so it has to be quick. */
     private val byChunk = ConcurrentHashMap<Spot, Int>()
     private val past = ConcurrentHashMap<UUID, Past>()
+    /** Towns that were bought and given up again, as far as they still count for [boughtSince]. */
+    private val sold = ConcurrentHashMap<Int, Town>()
     private val lastId = AtomicInteger()
     /** Two players asking for the last free town, the same name or the same camp get their answer one after the other. */
     private val claiming = Any()
@@ -48,8 +50,7 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
                         val id = rows.getInt("id")
                         lastId.accumulateAndGet(id, ::maxOf)
                         val state = Town.State.valueOf(rows.getString("state"))
-                        if (state == Town.State.GONE) continue
-                        remember(Town(
+                        val town = Town(
                             id = id, camp = rows.getInt("camp"), world = rows.getObject("world", UUID::class.java), x = rows.getInt("x"), z = rows.getInt("z"),
                             founder = rows.getObject("founder", UUID::class.java), founderName = rows.getString("founder_name"), name = rows.getString("name"),
                             landName = rows.getString("land_name"), land = rows.getString("land"), state = state, stage = rows.getInt("stage"),
@@ -59,7 +60,8 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
                             upkeep = rows.getLong("upkeep_due").takeUnless { rows.wasNull() }?.let { Upkeep(Instant.ofEpochMilli(it), rows.getLong("purse"), rows.getBoolean("paused")) },
                             filling = rows.getInt("purse_filling"), weeksTold = rows.getInt("weeks_told"), staffWait = rows.getLong("staff_wait"),
                             workers = workers[id].orEmpty(),
-                        ))
+                        )
+                        if (state == Town.State.GONE) keepSold(town) else remember(town)
                     }
                 }
                 statement.executeQuery("SELECT player, left_at, allowed FROM ft_players").use { rows ->
@@ -83,6 +85,16 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
         byCamp.remove(town.camp, town.id)
         for (chunk in chunks(town)) byChunk.remove(chunk, town.id)
     }
+
+    /** One that was never paid for doesn't count. Older than two days is never asked for. */
+    private fun keepSold(town: Town) {
+        val old = System.currentTimeMillis() - 2 * 24 * 3_600_000L
+        sold.values.removeIf { it.claimedAt < old }
+        if (town.paid > 0 && town.claimedAt >= old) sold[town.id] = town
+    }
+
+    /** How many towns were bought since then. Also ones that are being bought right now, and ones that were given up again. */
+    fun boughtSince(since: Long): Int = (byId.values + sold.values).distinctBy { it.id }.count { it.claimedAt >= since && worldExists(it.world) }
 
     private fun chunks(town: Town) = TownArea.chunks(ChunkPos(town.x shr 4, town.z shr 4)).map { Spot(town.world, it.x, it.z) }
 
@@ -109,16 +121,20 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
     fun leftAt(player: UUID): Long? = past[player]?.leftAt
     fun isAllowed(player: UUID): Boolean = past[player]?.allowed == true
 
-    enum class Refused { TAKEN, FULL, HAS_TOWN, NAME_TAKEN }
+    enum class Refused { TAKEN, FULL, TODAY, HAS_TOWN, NAME_TAKEN }
 
-    /** Everything that can't be true twice, checked and kept in one go. The town is reserved from then on. */
-    fun reserve(most: Int, perPlayer: Int, camp: Int, world: UUID, x: Int, z: Int, founder: UUID, founderName: String, name: String, landName: String, stage: Int = 1): Pair<Town?, Refused?> =
+    /**
+     * Everything that can't be true twice, checked and kept in one go. The town is reserved from then on. At most [newPerDay] can be
+     * bought since [today] began, or any number when it's 0.
+     */
+    fun reserve(most: Int, newPerDay: Int, today: Long, perPlayer: Int, camp: Int, world: UUID, x: Int, z: Int, founder: UUID, founderName: String, name: String, landName: String, stage: Int = 1): Pair<Town?, Refused?> =
         synchronized(claiming) {
             val towns = byId.values.filter { worldExists(it.world) }
             val refused = when {
                 byCamp.containsKey(camp) -> Refused.TAKEN
                 towns.count { it.founder == founder } >= perPlayer -> Refused.HAS_TOWN
                 towns.size >= most -> Refused.FULL
+                newPerDay > 0 && boughtSince(today) >= newPerDay -> Refused.TODAY
                 towns.any { TownNames.key(it.name) == TownNames.key(name) } -> Refused.NAME_TAKEN
                 else -> null
             }
@@ -163,7 +179,7 @@ class TownRegistry(private val database: Database, private val worldExists: (UUI
             also?.invoke(db)
             if (log != null) log(db, log.first, log.second)
             // Before the next job on this thread, or that one would start from the old town. Undone below if saving fails after all.
-            if (after.state == Town.State.GONE) forget(before) else remember(after)
+            if (after.state == Town.State.GONE) { keepSold(after); forget(before) } else remember(after)
             after
         }.whenComplete { _, error -> if (error != null) old?.let(::remember) }
     }

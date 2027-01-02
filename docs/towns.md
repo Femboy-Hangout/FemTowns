@@ -17,6 +17,7 @@ You can't buy a camp when:
 
 - you already have a town, or gave one up in the last 7 days
 - the server has 40 towns
+- three towns were bought already that day, by anyone. You're told how many hours to wait
 - someone's land is less than 5 chunks from the fire, so there's no room
 
 ## Having one

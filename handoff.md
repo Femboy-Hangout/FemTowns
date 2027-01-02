@@ -6,8 +6,9 @@ Running notes for whoever works on FemTowns next. Newest state first, history at
 
 Travellers set up camp in the wild, a player pays to become the founder, and the camp grows into a town in four stages. The full plan is in [docs/plan.md](docs/plan.md).
 
-## Where things stand (2027-01-01)
+## Where things stand (2027-01-02)
 
+- **Version 0.12.2 has a limit of 3 new towns a day** for the whole server, so they aren't all gone in the first weekend (`towns.new-per-day`). It counts what's already in `ft_towns`, so the database stays the same. `DailyLimitIT` is new and hasn't run yet, it needs Lands.
 - **Version 0.12.1 marks the yards.** In 0.12.0 a yard was just bare ground with sparks for 20 seconds, and nobody could find it. Now every yard has lantern posts on its corners and a sign, also in towns that are there already. The texts have its coordinates, and the sparks last a minute and show from further away.
 - **Version 0.12.0 has everything in the plan up to milestone 7**: Homestead, upkeep, the trader and the innkeeper, workers, Township with the smith and the stable, Market Town, the explorer, and placeholders. 0.5.0 to 0.11.0 were never released on their own, the [history](#history) says what each one added.
 - All unit tests pass, and all live tests pass on Paper 26.4.1. On Folia 26.3 the newest parts pass too, see [Tests for 0.12.0](#tests-for-0120).
@@ -97,6 +98,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.12.2 | At most 3 new towns a day for the whole server. When it's full, the camp leader's menu says how many hours to wait. Giving a town up doesn't make room that day, and it's in `config.yml` |
 | 0.12.1 | You can find your yard now: lantern posts on its corners, a sign at the one closest to the campfire, and its coordinates in `/town`. The posts are placed once, and never over something you built. Paths through a camp on a hill have stairs now, and no more blocks in the way. A town from before gets those with `/femtowns repair` |
 | 0.12.0 | The first release after 0.4.0, with everything below it. Placeholders for the scoreboard and tab list, and staff can move a town up with `/femtowns setstage`. Growing a town is in the anonymous stats now, not only buying one |
 | 0.11.0 | Only released as part of 0.12.0. A Township has an explorer on the market. For money they tell you where something is that nobody has seen yet, once a day |
