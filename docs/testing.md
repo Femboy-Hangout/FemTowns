@@ -118,7 +118,7 @@ Still to try: buckets, projectiles and other explosions, and check 8 with a real
 | ✅ | A camp in a new, normal world, on Paper 26.4.1 and Folia 26.3 (`CampsIT`): its fire, tents, villagers and horses, being found, the smell, protection, a restart, and the staff commands |
 | ✅ | Its land can't be claimed with Lands 9.8.1 (`LandsProofIT`) |
 | ✅ | `/plugman reload` with PlugManX 3.2.1 on Paper, also with a renamed jar (`ReloadIT`) |
-| ⏳ | Updating from 0.12.0 with `/plugman reload`: the new code runs, not only the new version number (`ReloadIT`) |
+| ✅ | Updating from 0.12.0 with `/plugman reload`: the new code runs, not only the new version number (`ReloadIT`) |
 | ✅ | How many there are in a large area, and if making new land gets slower (`NewLandIT`, on Paper): about 1,400 blocks to the nearest one on average, and no slower |
 | ⬜ | By hand, on Java and Bedrock |
 | ⬜ | Next to the SMP's other structure packs |

@@ -21,6 +21,9 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Next
 
+- **Yards aren't flat.** Found by hand: a yard can be on a hill, and then you can't really build there. The idea is to level a yard when the town gets it, and older ones nobody built in. Not started. After that, whole towns on hilly land in CI.
+- `DailyLimitIT` still has to run with Lands.
+
 1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and are the yards easy to find.
 2. Someone else reviews the payment code.
 3. The older live tests once more on Folia with this version, before it goes on a Folia server.
