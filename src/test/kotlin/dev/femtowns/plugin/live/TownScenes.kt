@@ -6,7 +6,7 @@ import java.nio.file.Path
 import java.time.Duration
 
 /** What the live tests with towns share: a server with Lands and an economy, camps on flat land, and what players press to buy one. */
-class TownScenes(normalWorld: Boolean = false, morePlugins: List<String> = emptyList(), pluginJar: Path = Path.of(System.getProperty("femtowns.jar"))) {
+class TownScenes(normalWorld: Boolean = false, morePlugins: List<String> = emptyList(), pluginJar: Path = Path.of(System.getProperty("femtowns.jar")), needsLands: Boolean = true) {
     val server: LiveServerHarness
 
     /** Where people stand next to the fire. Only a normal world has another one. */
@@ -22,9 +22,12 @@ class TownScenes(normalWorld: Boolean = false, morePlugins: List<String> = empty
         val jars = listOfNotNull(jar("extra-plugins", "VaultUnlocked"), jar("extra-plugins", "FemEconomy"), jar("paper/plugins", "LuckPerms-Bukkit"))
         val more = morePlugins.mapNotNull { jar("paper/plugins", it) }
         assumeTrue(more.size == morePlugins.size, "Not all of $morePlugins")
-        assumeTrue(lands != null && jars.size == 3, "No Lands, VaultUnlocked, FemEconomy and LuckPerms")
+        val complete = lands != null && jars.size == 3
+        assumeTrue(complete || !needsLands, "No Lands, VaultUnlocked, FemEconomy and LuckPerms")
+        // Nobody can buy a town without Lands, but camps and buildings work. So those tests also run on GitHub, where Lands can't be.
         server = LiveServerHarness(
-            System.getProperty("live.platform"), System.getProperty("live.mcVersion"), root, pluginJar, lands, jars + more, normalWorld, freshWorld = !normalWorld,
+            System.getProperty("live.platform"), System.getProperty("live.mcVersion"), root, pluginJar, lands.takeIf { complete }, if (complete) jars + more else more,
+            normalWorld, freshWorld = !normalWorld, downloadLuckPerms = !complete,
         )
     }
 
@@ -193,6 +196,10 @@ class TownScenes(normalWorld: Boolean = false, morePlugins: List<String> = empty
 
     /** What the console sees there: `minecraft:stone`. */
     fun block(x: Int, y: Int, z: Int): String = console("femtowns landtest block $x $y $z", "block $x $y $z").trim().substringAfterLast(' ').substringAfterLast('=')
+
+    /** Whether there's a lantern post [dx], [dz] from the fire. */
+    fun hasPost(camp: Place, dx: Int, dz: Int) =
+        (0..2).map { block(camp.x + dx, floor + it, camp.z + dz) } == listOf("minecraft:oak_fence", "minecraft:oak_fence", "minecraft:lantern")
 
     fun setBlock(x: Int, y: Int, z: Int, block: String) = run("execute in minecraft:overworld run setblock $x $y $z minecraft:$block", 150)
 

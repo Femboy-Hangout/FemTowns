@@ -123,7 +123,9 @@ class StaffCommand(private val plugin: FemTownsPlugin) {
             .then(Commands.argument("x", IntegerArgumentType.integer())
                 .then(Commands.argument("y", IntegerArgumentType.integer())
                     .then(Commands.argument("z", IntegerArgumentType.integer()).runs { context ->
-                        landTest(context, "block", *at.map { IntegerArgumentType.getInteger(context, it).toString() }.toTypedArray())
+                        // Works without Lands too.
+                        val (x, y, z) = at.map { IntegerArgumentType.getInteger(context, it) }
+                        plugin.buildingTest.tellBlock(context.source.sender, x, y, z)
                     }))))
     }
 

@@ -6,11 +6,12 @@ Running notes for whoever works on FemTowns next. Newest state first, history at
 
 Travellers set up camp in the wild, a player pays to become the founder, and the camp grows into a town in four stages. The full plan is in [docs/plan.md](docs/plan.md).
 
-## Where things stand (2026-12-31)
+## Where things stand (2027-01-01)
 
+- **Version 0.12.1 marks the yards.** In 0.12.0 a yard was just bare ground with sparks for 20 seconds, and nobody could find it. Now every yard has lantern posts on its corners and a sign, also in towns that are there already. The texts have its coordinates, and the sparks last a minute and show from further away.
 - **Version 0.12.0 has everything in the plan up to milestone 7**: Homestead, upkeep, the trader and the innkeeper, workers, Township with the smith and the stable, Market Town, the explorer, and placeholders. 0.5.0 to 0.11.0 were never released on their own, the [history](#history) says what each one added.
 - All unit tests pass, and all live tests pass on Paper 26.4.1. On Folia 26.3 the newest parts pass too, see [Tests for 0.12.0](#tests-for-0120).
-- **Nobody has tried any of it by hand yet**, on Java or Bedrock. The automatic tests only use Java players.
+- **Trying it by hand has started** on Java, up to a Township. Nobody has tried it on Bedrock. The automatic tests only use Java players.
 - **Milestone 0 (Lands proof)** passes all ten checks on Paper 26.4.1 build 93 and Folia 26.3, with Lands 9.8.1, the version the SMP runs, and with 9.1.1.
 - **Milestone 1 (groundwork)** is built: settings, texts, the database, menus with Bedrock forms, and CI. All automatic tests pass on both servers. The menus work for a real Java player, but nobody has tried them on Bedrock yet. CI passes on GitHub, also for 0.4.0.
 - **Milestone 2 (camps)** is built: they generate in new land, are protected, can be found, and staff can manage them. See [Camps](docs/camps.md). Nobody has looked at one in game yet, on Java or Bedrock.
@@ -19,9 +20,15 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 ## Next
 
-1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and do the sparks around the yard show.
+1. The checks a person has to do, on Java and Bedrock: do the camps and buildings look good, is it clear how to buy a camp and grow a town, does tapping the camp leader open the menu once, typing a name, handing in, every villager's menu, and are the yards easy to find.
 2. Someone else reviews the payment code.
 3. The older live tests once more on Folia with this version, before it goes on a Folia server.
+
+## Tests for 0.12.1
+
+- CI on GitHub runs everything that works without Lands, on Paper and Folia. `BuildingsIT` is one of those now, it gets LuckPerms from Modrinth. New work goes to the `test` branch first, and to `main` once it passes there.
+- On Paper with Lands, before the stairs were added: `UpdateIT` (towns from 0.4.0 and 0.12.0), `TownshipIT`, `UpkeepIT` and `YardEdgeIT` pass.
+- Still to do with Lands before a release: `UpdateIT` and `TownshipIT` again with the stairs in it, and the posts on Folia.
 
 ## Tests for 0.12.0
 
@@ -87,6 +94,7 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 
 | Version | What |
 | --- | --- |
+| 0.12.1 | You can find your yard now: lantern posts on its corners, a sign at the one closest to the campfire, and its coordinates in `/town`. The posts are placed once, and never over something you built. Paths through a camp on a hill have stairs now, and no more blocks in the way. A town from before gets those with `/femtowns repair` |
 | 0.12.0 | The first release after 0.4.0, with everything below it. Placeholders for the scoreboard and tab list, and staff can move a town up with `/femtowns setstage`. Growing a town is in the anonymous stats now, not only buying one |
 | 0.11.0 | Only released as part of 0.12.0. A Township has an explorer on the market. For money they tell you where something is that nobody has seen yet, once a day |
 | 0.10.0 | Only released as part of 0.12.0. A Township can grow to a Market Town, the last stage: a town hall, a guard house with a guard, and a gate. It has all five workers, something rare at the trader, cheaper repairs and longer meals |

@@ -1,6 +1,7 @@
 package dev.femtowns.plugin.buildings
 
 import dev.femtowns.plugin.camps.Camp
+import net.kyori.adventure.text.Component
 import org.bukkit.Location
 import org.bukkit.NamespacedKey
 import org.bukkit.World
@@ -60,6 +61,13 @@ class Construction(plugin: Plugin) {
     fun copyYards(world: World, camp: Camp, stage: Int, builds: BuildRegistry): CompletableFuture<Unit> =
         inTurn(yards(stage).filter { it !in builds.copies(camp.id) }) { yard ->
             placer.copyYard(world, camp.x, camp.z, yard).thenCompose { copy -> builds.saveGround(camp.id, yard, copy::write) }
+        }.thenApply { }
+
+    /** Posts and a sign for every yard of [stage] that never got them. Only once: the founder may take them away. */
+    fun markYards(world: World, camp: Camp, stage: Int, builds: BuildRegistry, sign: List<Component>): CompletableFuture<Unit> =
+        inTurn(yards(stage).filter { it in builds.copies(camp.id) && it !in builds.marked(camp.id) }) { yard ->
+            builds.ground(camp.id, yard).thenCompose { bytes -> placer.markYard(world, camp.x, camp.z, yard, YardCopy.read(bytes!!), sign) }
+                .thenCompose { builds.saveMarked(camp.id, yard) }
         }.thenApply { }
 
     /** Every yard of [stage] that has a copy goes back to how it was. The answer is how many blocks changed. */

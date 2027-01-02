@@ -53,6 +53,23 @@ class BuildRegistryTest {
     }
 
     @Test
+    fun `a yard gets its posts once, and again after it was cleared`() {
+        Database(folder).use { database ->
+            val builds = BuildRegistry(database)
+            for (yard in listOf(Plot.FIRST_YARD, Plot.SECOND_YARD)) builds.saveGround(5, yard) { byteArrayOf(1) }.get()
+            builds.saveMarked(5, Plot.FIRST_YARD).get()
+            assertEquals(setOf(Plot.FIRST_YARD), builds.marked(5))
+        }
+        Database(folder).use { database ->
+            val builds = BuildRegistry(database)
+            assertEquals(setOf(Plot.FIRST_YARD), builds.marked(5))
+            builds.forgetMarked(5).get()
+            assertEquals(emptySet(), builds.marked(5))
+        }
+        Database(folder).use { assertEquals(emptySet(), BuildRegistry(it).marked(5)) }
+    }
+
+    @Test
     fun `the first copy of a yard is the one that counts`() {
         Database(folder).use { database ->
             val builds = BuildRegistry(database)

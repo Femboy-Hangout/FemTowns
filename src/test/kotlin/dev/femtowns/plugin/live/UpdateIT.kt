@@ -9,6 +9,45 @@ import kotlin.test.assertTrue
 
 /** A server with a town from 0.4.0 gets the new jar. Its texts, settings, database and lands stay as they were. Needs `test-server/old/femtowns-0.4.0.jar`. */
 class UpdateIT {
+    /** Needs `test-server/old/femtowns-0.12.0.jar`. */
+    @Test
+    fun `yards from before they had posts get them`() {
+        val old = Path.of("").toAbsolutePath().resolveSibling("test-server/old/femtowns-0.12.0.jar")
+        assumeTrue(Files.isRegularFile(old), "No 0.12.0 jar")
+        val s = TownScenes(pluginJar = old)
+        val floor = TownScenes.FLOOR
+        s.server.use { server ->
+            s.start()
+            val camp: TownScenes.Place
+            val staff = s.join("Staff"); val founder = s.join("Founder")
+            try {
+                s.makeStaff("Staff")
+                camp = s.camp(staff, 520, 520)
+                s.buy(founder, camp, "Elm")
+                val from = server.readLog().length
+                s.console("femtowns setstage Elm 3 confirm", "Elm")
+                server.awaitLog(Regex("The buildings of Elm are finished"), java.time.Duration.ofSeconds(240), from)
+                // They built in it already: a floor with a hut on one corner, and a hole in another.
+                s.run("execute in minecraft:overworld run fill ${camp.x + 17} $floor ${camp.z + 17} ${camp.x + 20} ${floor + 3} ${camp.z + 20} minecraft:oak_planks hollow")
+                s.setBlock(camp.x - 32, floor - 1, camp.z - 32, "air")
+            } finally { listOf(staff, founder).forEach { runCatching { it.close() } } }
+            Thread.sleep(1000)
+            server.stopAndAssertClean()
+
+            server.update(Path.of(System.getProperty("femtowns.jar")))
+            server.startAgain()
+            s.join("Founder").use {
+                s.put("Founder", camp.x + 3, camp.z + 3, 8000)
+                for ((dx, dz) in listOf(21 to 17, 32 to 17, 17 to 32, 32 to 32, -17 to -17, -32 to -17, -17 to -32, -31 to -32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz")
+                assertEquals("minecraft:oak_planks", s.block(camp.x + 17, floor + 3, camp.z + 17))
+                assertEquals("minecraft:air", s.block(camp.x + 17, floor + 4, camp.z + 17), "A post on their roof")
+                println("PASS yards from 0.12.0 get posts")
+            }
+            Thread.sleep(1000)
+            server.stopAndAssertClean()
+        }
+    }
+
     @Test
     fun `a town from the version before`() {
         val old = Path.of("").toAbsolutePath().resolveSibling("test-server/old/femtowns-0.4.0.jar")

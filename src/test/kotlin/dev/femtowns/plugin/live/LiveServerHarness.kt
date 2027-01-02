@@ -35,6 +35,8 @@ class LiveServerHarness(
     private val pluginFiles: Map<String, Path> = emptyMap(),
     /** Starts with a new flat world, for tests that leave buildings behind. */
     private val freshWorld: Boolean = false,
+    /** For who's staff, when there's no LuckPerms jar here. */
+    private val downloadLuckPerms: Boolean = false,
 ) : AutoCloseable {
 
     val port: Int = pickFreePort()
@@ -106,6 +108,7 @@ class LiveServerHarness(
         )
         // FemTowns doesn't load without it.
         Files.copy(ensureFloodgate(), pluginsDir.resolve("floodgate-spigot.jar"), StandardCopyOption.REPLACE_EXISTING)
+        if (downloadLuckPerms) Files.copy(ensureLuckPerms(), pluginsDir.resolve("LuckPerms.jar"), StandardCopyOption.REPLACE_EXISTING)
         for (jar in otherPlugins) Files.copy(jar, pluginsDir.resolve(jar.fileName), StandardCopyOption.REPLACE_EXISTING)
         if (landsJar != null) installLands(pluginsDir, landsJar)
         for ((name, source) in pluginFiles) {
@@ -356,9 +359,11 @@ class LiveServerHarness(
         val url = "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest"
         fun request(address: String) = HttpRequest.newBuilder(URI.create(address)).header("User-Agent", USER_AGENT).GET().build()
         val build = client.send(request(url), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+        val jar = cacheDir.resolve("floodgate-spigot.jar")
+        // Their site is down now and then. The one from last time was checked when it was downloaded.
+        if (build.statusCode() >= 500 && Files.isRegularFile(jar)) return jar.also { println("Floodgate's site is down (HTTP ${build.statusCode()}), using the jar from last time") }
         check(build.statusCode() == 200) { "Floodgate's download page returned HTTP ${build.statusCode()}" }
         val expected = extractJsonString(build.body().substringAfter("\"spigot\""), "sha256").lowercase(Locale.ROOT)
-        val jar = cacheDir.resolve("floodgate-spigot.jar")
         if (Files.isRegularFile(jar) && sha256(jar) == expected) return jar
         val part = cacheDir.resolve("floodgate-spigot.jar.part")
         check(client.send(request("$url/downloads/spigot"), HttpResponse.BodyHandlers.ofFile(part)).statusCode() == 200) { "Couldn't download Floodgate" }
@@ -372,8 +377,22 @@ class LiveServerHarness(
             ?: throw IllegalStateException("Could not extract JSON field '$field' from Fill API response")
     }
 
-    private fun sha256(file: Path): String {
-        val digest = MessageDigest.getInstance("SHA-256")
+    private fun ensureLuckPerms(): Path {
+        Files.createDirectories(cacheDir)
+        val jar = cacheDir.resolve(LUCKPERMS.substringAfterLast('/'))
+        if (Files.isRegularFile(jar) && hash(jar, "SHA-512") == LUCKPERMS_SHA512) return jar
+        val part = cacheDir.resolve("luckperms.jar.part")
+        val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build()
+        val request = HttpRequest.newBuilder(URI.create(LUCKPERMS)).header("User-Agent", USER_AGENT).GET().build()
+        check(client.send(request, HttpResponse.BodyHandlers.ofFile(part)).statusCode() == 200) { "Couldn't download LuckPerms" }
+        check(hash(part, "SHA-512") == LUCKPERMS_SHA512) { "LuckPerms' download is damaged" }
+        return Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    private fun sha256(file: Path) = hash(file, "SHA-256")
+
+    private fun hash(file: Path, kind: String): String {
+        val digest = MessageDigest.getInstance(kind)
         Files.newInputStream(file).use { input ->
             val buf = ByteArray(64 * 1024)
             while (true) {
@@ -396,6 +415,8 @@ class LiveServerHarness(
 
     companion object {
         private const val NORMAL_WORLD = "world-normal"
+        private const val LUCKPERMS = "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar"
+        private const val LUCKPERMS_SHA512 = "4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f"
         private const val USER_AGENT = "plugin-live-test/1.0"
     }
 }

@@ -6,6 +6,7 @@ import dev.femtowns.plugin.buildings.Build
 import dev.femtowns.plugin.buildings.BuildRegistry
 import dev.femtowns.plugin.buildings.Construction
 import dev.femtowns.plugin.buildings.HandIn
+import dev.femtowns.plugin.buildings.Plot
 import dev.femtowns.plugin.buildings.Upkeep
 import dev.femtowns.plugin.camps.Camp
 import dev.femtowns.plugin.camps.CampRegistry
@@ -37,6 +38,7 @@ class Upgrades(
     /** Towns that are getting ready to pay, so a second click does nothing. */
     private val starting: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     private val building: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val marking: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     fun canGrow(town: Town) = town.stage < HIGHEST
 
@@ -220,7 +222,7 @@ class Upgrades(
         }
         build(town) { done -> for (player in people(done)) {
             val news = listOf("grow.done") + (if (done.stage == 2) listOf("grow.next-1", "grow.next-2") else if (done.stage == 3) listOf("grow.next-yard", "grow.next-smith", "grow.next-horse", "grow.next-explorer") else listOf("grow.next-market")) + "workers.new-one"
-            for (key in news) player.sendMessage(Messages.chat(key, "town" to done.name, "stage" to stageName(done.stage), "direction" to newYard(done.stage)))
+            for (key in news) player.sendMessage(Messages.chat(key, "town" to done.name, "stage" to stageName(done.stage), "direction" to newYard(done, done.stage)))
             plugin.yards?.show(player, done)
         } }
     }
@@ -242,10 +244,22 @@ class Upgrades(
                 building -= town.id
                 if (error != null) return@whenComplete plugin.logger.log(Level.SEVERE, "Couldn't finish the buildings of ${town.name}. /femtowns repair or the next start tries again.", error)
                 plugin.logger.info("The buildings of ${town.name} are finished (${result.second} blocks)")
+                markYards(town)
                 // Whoever works in the buildings was sent away while they were built.
                 plugin.campStaff?.visit(camp.id)
                 result.first?.let(done)
             }
+    }
+
+    /** So people can find them. Does nothing for a yard that had its posts already. */
+    fun markYards(town: Town) {
+        val camp = camps.get(town.camp) ?: return
+        val world = plugin.server.getWorld(town.world) ?: return
+        if (town.stage < 2 || !marking.add(camp.id)) return
+        construction.markYards(world, camp, town.stage, builds, listOf("yard.sign-1", "yard.sign-2", "yard.sign-3", "yard.sign-4").map { Messages.text(it) }).whenComplete { _, error ->
+            marking -= camp.id
+            if (error != null) plugin.logger.log(Level.WARNING, "Couldn't put posts around the yards of ${town.name}. The next start tries again.", error)
+        }
     }
 
     /** Normally the heights are there. Only a database that was changed by hand misses them. */
@@ -262,7 +276,8 @@ class Upgrades(
                 start(now)
             }
             Town.Growing.Step.BUILDING -> start(town)
-            null -> Unit
+            // A town from before yards had posts.
+            null -> markYards(town)
         }
     }
 
@@ -302,9 +317,14 @@ class Upgrades(
         fun stageName(stage: Int) = Messages.text(listOf("stage.camp.short", "stage.homestead.short", "stage.township.short", "stage.market-town.short")[stage - 1])
 
         /** Where the yard is that comes with [stage], seen from the campfire. A Market Town gets no new one. */
-        fun newYard(stage: Int) = Messages.text(if (stage == 2) "direction.south-east" else "direction.north-west")
+        fun newYard(town: Town, stage: Int) = if (stage == 2) place(town, Plot.FIRST_YARD, "direction.south-east") else place(town, Plot.SECOND_YARD, "direction.north-west")
 
-        /** Where all yards of a town of this [stage] are. */
-        fun yards(stage: Int) = Messages.text(if (stage < 3) "direction.south-east" else "direction.both-yards")
+        /** Where all yards of this town are. */
+        fun yards(town: Town) = if (town.stage < 3) newYard(town, 2) else Messages.text("direction.two-yards", "first" to newYard(town, 2), "second" to newYard(town, 3))
+
+        /** With the middle of the yard, so you can walk there with your coordinates on. */
+        private fun place(town: Town, yard: Plot, direction: String) = yard.area.let {
+            Messages.text("direction.yard", "direction" to Messages.text(direction), "x" to town.x + (it.x.first + it.x.last) / 2, "z" to town.z + (it.z.first + it.z.last) / 2)
+        }
     }
 }

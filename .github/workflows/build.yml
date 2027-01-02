@@ -40,6 +40,9 @@ jobs:
           ./mvnw -B clean verify -P live-test \
             "-Dpaper.api.version=${{ matrix.api }}" "-Dmcprotocollib.version=${{ matrix.client }}" \
             "-Dlive.platform=${{ matrix.platform }}" "-Dlive.mcVersion=${{ matrix.mc }}"
+      - name: Show the result of every test
+        if: always()
+        run: python3 tools/test_results.py
       - name: Keep the jar
         if: matrix.platform == 'paper'
         uses: actions/upload-artifact@v4
@@ -55,5 +58,6 @@ jobs:
         with:
           name: server-log-${{ matrix.platform }}
           path: |
+            target/server-logs/*.log
             .mc-test/live-*/logs/latest.log
             .mc-test/live-*/live-std*.log

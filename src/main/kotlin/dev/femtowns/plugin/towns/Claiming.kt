@@ -172,6 +172,7 @@ class Claiming(
         towns.saveStats("claim", stats.hours, stats.balance, price)
         plugin.logger.info("${player.name} founded the town ${town.name} at ${town.x} ${town.z}")
         plugin.townAccess?.giveSoon(player)
+        plugin.upgrades?.markYards(town)
         camps.get(town.camp)?.let { camp -> plugin.server.getWorld(camp.world)?.let { folk.visitNow(camp, it) } }
         player.scheduler.run(plugin, { for (key in listOf("claim.done", "claim.next-1", "claim.next-grow")) player.sendMessage(Messages.chat(key, "town" to town.name)) }, null)
     }

@@ -12,6 +12,12 @@ import java.util.logging.Level
  * and to look at the buildings in every kind of land. It isn't undone afterwards. In a town it only checks what's there.
  */
 class BuildingTest(private val plugin: FemTownsPlugin) {
+    /** For the live tests: Folia's console doesn't print what `/execute if block` found. */
+    fun tellBlock(sender: CommandSender, x: Int, y: Int, z: Int) {
+        val world = plugin.server.worlds.first()
+        plugin.server.regionScheduler.run(plugin, world, x shr 4, z shr 4) { _ -> say(sender, "block $x $y $z is ${world.getBlockAt(x, y, z).type.key}") }
+    }
+
     private val busy: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     fun run(sender: CommandSender, camp: Camp, land: Land, colour: String) {

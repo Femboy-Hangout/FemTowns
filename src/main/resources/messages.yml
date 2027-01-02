@@ -29,8 +29,10 @@ direction:
   south-west: "south-west"
   west: "west"
   north-west: "north-west"
-  # Where the yards of a Township are.
-  both-yards: "south-east and the north-west"
+  # Where a yard is. <x> and <z> are its middle.
+  yard: "<direction> (x <x>, z <z>)"
+  # The yards of a Township. <first>, <second>
+  two-yards: "<first> and the <second>"
 
 # Traveller camps, before someone pays for one.
 camps:
@@ -332,10 +334,10 @@ grow:
   paid: "<color:#7ee8a2><town> is growing! Look around the campfire, the first new building goes up now.</color>"
   done: "<color:#7ee8a2><town> is a <stage> now!</color>"
   # <direction>
-  next-1: "<color:#a1a1aa>Your yard is in the <direction>, where you see the green sparks. You and your helpers can build there.</color>"
+  next-1: "<color:#a1a1aa>Your yard is in the <direction>, with a lantern post on every corner. You and your helpers can build there.</color>"
   next-2: "<color:#a1a1aa>Can't find it later? Type</color> <white>/town</white> <color:#a1a1aa>and click</color> <white>Show the yard</white><color:#a1a1aa>.</color>"
   # The same for a Township.
-  next-yard: "<color:#a1a1aa>You have a second yard now, in the <direction>. You see green sparks around both.</color>"
+  next-yard: "<color:#a1a1aa>You have a second yard now, in the <direction>. It has lantern posts on the corners too.</color>"
   next-smith: "<color:#a1a1aa>There's a smith in the new smithy. Hold something worn and talk to them, and they'll repair it.</color>"
   next-horse: "<color:#a1a1aa>In the stable you can buy a horse, and the founder gets one for free. Talk to the stablehand.</color>"
   next-explorer: "<color:#a1a1aa>There's an explorer on the market, who knows places nobody has been to.</color>"
@@ -354,11 +356,16 @@ yard:
   hint: "Green sparks around where you can build"
   menu-later: "<gray>You can build here once it's a Homestead.</gray>"
   menu: "<gray>You can build in the <direction>.</gray>"
-  shown: "<color:#a1a1aa>You can build in the <direction>, seen from the campfire. Look for the green sparks.</color>"
+  shown: "<color:#a1a1aa>You can build in the <direction>, seen from the campfire. Look for the lantern posts and the green sparks.</color>"
   wrong-world: "<color:#ff6b81>Your town is in another world.</color>"
   not-yours: "<color:#ff6b81>This is <town>. Only its founder and helpers can build here.</color>"
   later: "<color:#ff6b81>You can't build here yet.</color> <color:#a1a1aa>Grow the town to a Homestead with /town, then you get a yard.</color>"
-  outside: "<color:#ff6b81>You can only build in the yard.</color> <color:#a1a1aa>That's in the <direction>, where you see the green sparks.</color>"
+  outside: "<color:#ff6b81>You can only build in the yard.</color> <color:#a1a1aa>That's in the <direction>, between the lantern posts.</color>"
+  # The sign at every new yard, four short lines. Signs that are there already don't change.
+  sign-1: "<bold>Town yard</bold>"
+  sign-2: "The founder and"
+  sign-3: "helpers can"
+  sign-4: "build here"
   camp: "<color:#ff6b81>The camp in the middle of a town stays the way it is.</color>"
 
 # What a town pays every week, from its own purse.

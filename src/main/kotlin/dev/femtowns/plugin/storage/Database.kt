@@ -162,6 +162,8 @@ class Database(private val folder: File, private val upgrades: List<List<String>
             listOf("CREATE TABLE IF NOT EXISTS ft_tips (id INT PRIMARY KEY, town INT NOT NULL, player UUID NOT NULL, kind VARCHAR(24) NOT NULL, x INT NOT NULL, z INT NOT NULL, at BIGINT NOT NULL)"),
             // 0.12.0: growing is in the stats too. days is how long ago the town was bought.
             listOf("ALTER TABLE ft_stats ADD COLUMN IF NOT EXISTS days INT DEFAULT 0 NOT NULL"),
+            // 0.12.1: whether a yard got its lantern posts. They're only placed once.
+            listOf("ALTER TABLE ft_yards ADD COLUMN IF NOT EXISTS marked BOOLEAN DEFAULT FALSE NOT NULL"),
         )
     }
 }

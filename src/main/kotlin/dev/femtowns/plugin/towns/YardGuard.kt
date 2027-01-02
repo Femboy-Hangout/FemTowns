@@ -100,8 +100,8 @@ class YardGuard(private val plugin: Plugin, private val towns: TownRegistry) : L
         val now = System.currentTimeMillis()
         if (now - (lastTold[player.uniqueId] ?: 0) < 2000) return
         lastTold[player.uniqueId] = now
-        player.sendMessage(Messages.chat(key, "town" to town.name, "direction" to Upgrades.yards(town.stage)))
-        if (key == "yard.outside") show(player, town, seconds = 5)
+        player.sendMessage(Messages.chat(key, "town" to town.name, "direction" to Upgrades.yards(town)))
+        if (key == "yard.outside") show(player, town, seconds = 15)
     }
 
     @EventHandler fun quit(event: PlayerQuitEvent) { lastTold.remove(event.player.uniqueId) }
@@ -250,7 +250,7 @@ class YardGuard(private val plugin: Plugin, private val towns: TownRegistry) : L
     // Where it is.
 
     /** Draws the edge of every yard with sparks that only [player] sees. */
-    fun show(player: Player, town: Town, seconds: Int = 20) {
+    fun show(player: Player, town: Town, seconds: Int = 60) {
         val yards = Plot.entries.filter { it.isYard && it.stage <= town.stage }
         val left = AtomicInteger(seconds * 2)
         player.scheduler.runAtFixedRate(plugin, { task ->
@@ -260,7 +260,8 @@ class YardGuard(private val plugin: Plugin, private val towns: TownRegistry) : L
                 // On Folia a yard on the far side can belong to someone else's thread for a moment.
                 if (at.distanceSquared(player.location.also { it.y = 0.0 }) > FAR * FAR || !plugin.server.isOwnedByCurrentRegion(at)) continue
                 val ground = player.world.getHighestBlockYAt(at.blockX, at.blockZ, HeightMap.MOTION_BLOCKING_NO_LEAVES)
-                for (up in listOf(1.2, 2.2)) player.spawnParticle(Particle.HAPPY_VILLAGER, at.x, ground + up, at.z, 1, 0.0, 0.0, 0.0, 0.0)
+                // Without the last one the game leaves out everything more than 32 blocks away.
+                for (up in listOf(1.2, 2.2)) player.spawnParticle(Particle.HAPPY_VILLAGER, at.x, ground + up, at.z, 1, 0.0, 0.0, 0.0, 0.0, null, true)
             }
         }, null, 1, 10)
     }

@@ -92,7 +92,7 @@ class Clearing(
             if (build.clearing == null) CompletableFuture.completedFuture(null)
             else construction.clearYards(world, camp, y, build.stage, builds).thenCompose { count ->
                 pauseForTest("cleared")
-                builds.change(id) { it.copy(clearing = null) }.thenApply { count }
+                builds.forgetMarked(id).thenCompose { builds.change(id) { it.copy(clearing = null) } }.thenApply { count }
             }
         }.whenComplete { count, error ->
             working -= id

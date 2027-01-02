@@ -57,6 +57,29 @@ class PathsTest {
         assertEquals(listOf(25, -25), listOf(Plot.TOWN_HALL, Plot.GUARD_HOUSE).map(Paths::door))
     }
 
+    /** Every kind of hill and hole there can be on the way out of the camp, up to three blocks from one row to the next. */
+    @Test
+    fun `you can walk out of the camp over a hill`() {
+        val random = kotlin.random.Random(1)
+        repeat(20_000) {
+            var ground = 70
+            val hills = List(9) { ground += random.nextInt(-3, 4); if (random.nextInt(8) == 0) null else ground }
+            val walk = Paths.overHills(hills, 70)
+            // How high you are before and after every row: a step takes you one up or down, and nothing else does.
+            var height = 70
+            for (row in walk) {
+                assertEquals(maxOf(height, height + row.step), row.y, "$hills: $walk")
+                height += row.step
+            }
+            assertEquals(70, height, "It doesn't end at the strip: $hills")
+            // What it makes is ground too, so the next time it changes nothing.
+            var at = 70
+            assertEquals(walk, Paths.overHills(walk.map { at += it.step; at }, 70))
+        }
+        assertEquals(List(9) { Paths.Row(70, 0) }, Paths.overHills(List(9) { 70 }, 70))
+        assertEquals(listOf(0, 0, 1, 1, 0, 0, 0, -1, -1), Paths.overHills(listOf(70, 70, 71, 73, 72, 72, 72, 73, 73), 70).map { it.step })
+    }
+
     @Test
     fun `steps go up towards the higher side`() {
         fun stairs(level: Int) = Paths.cells(2, 70) { if (it == Plot.SECOND_HOUSE) level else 70 }.mapNotNull { it.stairs }.toSet()

@@ -34,7 +34,6 @@ class LandTest(private val plugin: Plugin, private val towns: LandsTowns) : List
     }
 
     fun command(sender: CommandSender, args: List<String>) {
-        if (args.firstOrNull() == "block") return tellBlock(sender, args.drop(1).mapNotNull(String::toIntOrNull))
         val player = args.getOrNull(1)?.let(plugin.server::getPlayerExact) ?: sender as? Player
         if (player == null || args.firstOrNull() !in setOf("create", "status", "delete")) {
             sender.sendRichMessage("<gray>/femtowns landtest create|status|delete [player]")
@@ -44,15 +43,6 @@ class LandTest(private val plugin: Plugin, private val towns: LandsTowns) : List
             "create" -> player.scheduler.run(plugin, { create(sender, player) }, null)
             "status" -> player.scheduler.run(plugin, { status(sender, player) }, null)
             else -> delete(sender, player)
-        }
-    }
-
-    /** For the live test: Folia's console doesn't print what `/execute if block` found. */
-    private fun tellBlock(sender: CommandSender, at: List<Int>) {
-        if (at.size != 3) return say(sender, "landtest block <x> <y> <z>")
-        val world = plugin.server.worlds.first()
-        plugin.server.regionScheduler.run(plugin, world, at[0] shr 4, at[2] shr 4) { _ ->
-            say(sender, "block ${at.joinToString(" ")} is ${world.getBlockAt(at[0], at[1], at[2]).type.key}")
         }
     }
 

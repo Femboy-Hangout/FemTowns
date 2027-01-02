@@ -37,7 +37,7 @@ One live server needs about 3 GB of free memory, so never run two at once.
 
 `SmithIT` needs VaultUnlocked and FemEconomy in the test server's `extra-plugins`, and FemItems with its items and LuckPerms in `plugins`. It's skipped without them.
 
-CI runs the unit tests and `GroundworkIT` on Paper 26.4.1 and Folia 26.3, on a server without Lands. The tests with Lands are run by hand before every release.
+CI runs the unit tests, `GroundworkIT` and `BuildingsIT` on Paper 26.4.1 and Folia 26.3, on a server without Lands. `BuildingsIT` downloads LuckPerms there, and checks its hash. The tests with Lands are run by hand before every release.
 
 There's no Folia 26.4 yet, so FemTowns can't be called tested on it.
 
@@ -209,6 +209,22 @@ Township:
 | --- | --- |
 | ✅ | On a real server (`TownshipIT`): paying once, both yards, every block, the smith, buying a horse and letting it out, taking over a Township, and killing the server while someone pays to grow or for a horse |
 | ⬜ | By hand, on Java and Bedrock |
+
+Paths through the camp over hills (0.12.1):
+
+| Done | How |
+| --- | --- |
+| ✅ | 20,000 random hills: never more than one step at a time, level where the path along the buildings starts, and nothing changes the second time (`PathsTest`) |
+| ⏳ | On a real server: a hill of three on the way out of the camp, and camps the world made by itself, also where part of a hill hangs over the camp (`BuildingsIT`) |
+| ⬜ | By hand, on Java and Bedrock |
+
+Lantern posts and signs at the yards (0.12.1):
+
+| Done | How |
+| --- | --- |
+| ✅ | Every post stays inside its yard, and a yard gets them once (`YardMarksTest`, `BuildRegistryTest`) |
+| ✅ | On a real server: both yards get them, something in a corner stays and the post goes next to it, a post someone took away doesn't come back (`TownshipIT`), a cleared yard gets new ones (`UpkeepIT`), and a town from 0.12.0 with things in its yard gets them too (`UpdateIT`) |
+| ⬜ | By hand, on Java and Bedrock: are the posts and sign easy to find, also on hills and in a forest |
 
 The explorer:
 

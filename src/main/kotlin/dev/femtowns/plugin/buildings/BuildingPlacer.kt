@@ -1,6 +1,7 @@
 package dev.femtowns.plugin.buildings
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask
+import net.kyori.adventure.text.Component
 import org.bukkit.HeightMap
 import org.bukkit.Location
 import org.bukkit.Material
@@ -9,11 +10,15 @@ import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.Container
+import org.bukkit.block.Sign
 import org.bukkit.block.data.Ageable
 import org.bukkit.block.data.BlockData
+import org.bukkit.block.data.Rotatable
+import org.bukkit.block.data.Waterlogged
 import org.bukkit.block.data.type.Farmland
 import org.bukkit.block.data.type.Leaves
 import org.bukkit.block.data.type.Stairs
+import org.bukkit.block.sign.Side
 import org.bukkit.block.structure.StructureRotation
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Boat
@@ -35,6 +40,7 @@ import org.bukkit.util.BoundingBox
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 /** The kinds of land with their own version of every building. */
 enum class Land(val foundation: Material, val steps: Material, val path: Material = Material.DIRT_PATH) {
@@ -198,32 +204,150 @@ class BuildingPlacer(private val plugin: Plugin) {
         return done
     }
 
+    /**
+     * Lantern posts in the corners of a yard, and a sign at the one closest to the fire. Only where the ground is still what it
+     * was in [copy] and nothing is in the way, so never in something a player built. The answer is how many posts there are.
+     */
+    fun markYard(world: World, fireX: Int, fireZ: Int, plot: Plot, copy: YardCopy, text: List<Component>): CompletableFuture<Int> {
+        val xs = fireX + plot.area.x.first..fireX + plot.area.x.last
+        val zs = fireZ + plot.area.z.first..fireZ + plot.area.z.last
+        val done = CompletableFuture<Int>()
+        onLand(world, xs, zs, done) { task ->
+            task.cancel()
+            val fence = Material.OAK_FENCE.createBlockData()
+            /** The first free block above the old ground, or null when the ground isn't the same anymore. */
+            fun foot(x: Int, z: Int): Block? {
+                val (y, kind) = ground(copy, x - plot.area.x.first, z - plot.area.z.first) ?: return null
+                val ground = world.getBlockAt(fireX + x, y, fireZ + z)
+                return ground.getRelative(BlockFace.UP).takeIf { ground.type == kind || Tag.DIRT.isTagged(ground.type) && Tag.DIRT.isTagged(kind) }
+            }
+            fun post(x: Int, z: Int, inWater: Boolean): Boolean {
+                val foot = foot(x, z) ?: return false
+                // It's there already when the server stopped right after placing it.
+                if (foot.type == Material.OAK_FENCE) return generateSequence(foot) { it.getRelative(BlockFace.UP) }.first { it.type != Material.OAK_FENCE }.type == Material.LANTERN
+                val water = generateSequence(foot) { it.getRelative(BlockFace.UP) }.takeWhile { it.type in WATER }.count()
+                if (water > 0 && !inWater) return false
+                val blocks = (0..water + 2).map { foot.getRelative(BlockFace.UP, it) }
+                if (!blocks.drop(water).all(::isFree)) return false
+                for ((i, block) in blocks.withIndex()) block.setBlockData(when {
+                    i == blocks.lastIndex -> Material.LANTERN.createBlockData()
+                    i < water -> Material.OAK_FENCE.createBlockData { (it as Waterlogged).isWaterlogged = true }
+                    else -> fence
+                }, false)
+                return true
+            }
+            val posts = YardMarks.posts(plot).map { spots -> spots.firstOrNull { (x, z) -> post(x, z, false) } ?: spots.firstOrNull { (x, z) -> post(x, z, true) } }
+            posts[0]?.let { (x, z) -> YardMarks.signs(plot, x, z) }?.mapNotNull { (x, z) -> foot(x, z) }?.let { spots ->
+                if (spots.any { it.type == Material.OAK_SIGN }) return@let
+                val spot = spots.firstOrNull { isFree(it) && isFree(it.getRelative(BlockFace.UP)) } ?: return@let
+                // You read it when you come from the fire.
+                spot.setBlockData(Material.OAK_SIGN.createBlockData { (it as Rotatable).rotation = if (plot.area.x.first > 0) BlockFace.NORTH_WEST else BlockFace.SOUTH_EAST }, false)
+                val sign = spot.state as Sign
+                text.forEachIndexed { line, words -> sign.getSide(Side.FRONT).line(line, words) }
+                sign.isWaxed = true
+                sign.update(true, false)
+            }
+            done.complete(posts.count { it != null })
+        }
+        return done
+    }
+
+    /** The height and kind of the ground in a yard before anyone built there. [x] and [z] count from its corner. */
+    private fun ground(copy: YardCopy, x: Int, z: Int): Pair<Int, Material>? = (copy.top downTo copy.bottom).firstNotNullOfOrNull { y ->
+        Material.matchMaterial(copy.at(x, y, z).substringBefore('['))?.takeIf(::isGround)?.let { y to it }
+    }
+
+    /** Air, or something wild a post can take the place of. */
+    private fun isFree(block: Block) =
+        !block.isLiquid && (block.type.isAir || Tag.REPLACEABLE.isTagged(block.type) || Tag.FLOWERS.isTagged(block.type) && block.isPassable || isNaturalLeaf(block))
+
     /** The paths to all buildings of [stage]. [campGround] is the block under the campfire, [level] that of each building. */
     fun pave(world: World, fireX: Int, fireZ: Int, campGround: Int, stage: Int, land: Land, level: (Plot) -> Int): CompletableFuture<Int> {
         val cells = Paths.cells(stage, campGround, level)
         if (cells.isEmpty()) return CompletableFuture.completedFuture(0)
         val xs = fireX + cells.minOf { it.x }..fireX + cells.maxOf { it.x }
         val zs = fireZ + cells.minOf { it.z }..fireZ + cells.maxOf { it.z }
-        return place(world, xs, zs, { cells.flatMap { pathBlocks(world, fireX + it.x, fireZ + it.z, it, land) } }) {}
+        return place(world, xs, zs, {
+            campPaths(world, fireX, fireZ, campGround, cells).flatMap { campPathBlocks(it, land) } + cells.filter { it.y != null }.flatMap { pathBlocks(world, fireX + it.x, fireZ + it.z, it, land) }
+        }) {}
     }
 
     private fun pathBlocks(world: World, x: Int, z: Int, cell: Paths.Cell, land: Land): List<Pair<Block, BlockData>> {
         val air = Material.AIR.createBlockData()
         val path = land.path.createBlockData()
-        val y = cell.y
-        if (y == null) {
-            // In the camp only bare ground becomes path, never a tent or something that stands there.
-            val ground = world.getBlockAt(x, surface(world, x, z), z)
-            val above = ground.getRelative(BlockFace.UP)
-            if (!isEarth(ground.type) || !above.isPassable || above.isLiquid) return emptyList()
-            return listOf(above to air, ground to path)
-        }
+        val y = cell.y!!
         val top = if (cell.stairs == null) path else land.steps.createBlockData { (it as Stairs).facing = cell.stairs }
         val stone = land.foundation.createBlockData()
-        return (y + HEADROOM downTo y + 1).map { world.getBlockAt(x, it, z) to air } +
+        // The rest of a hill too, or it hangs right over your head.
+        val hill = generateSequence(y + HEADROOM) { it + 1 }.takeWhile { it < world.maxHeight && isGround(world.getBlockAt(x, it, z)) }.lastOrNull() ?: y
+        return (maxOf(y + HEADROOM, hill) downTo y + 1).map { world.getBlockAt(x, it, z) to air } +
             Ground.column(solid(world, x, z, y), y, 1).foundation.map { world.getBlockAt(x, it, z) to stone } +
             (world.getBlockAt(x, y, z) to top)
     }
+
+    /** A block of a path through the camp. [ground] is what you walk on there now, and [row] what it should be. */
+    private class CampPath(val ground: Block, val row: Paths.Row, val outward: BlockFace)
+
+    /** Where the paths go through the camp. Only over bare ground, never a tent or something that stands there. */
+    private fun campPaths(world: World, fireX: Int, fireZ: Int, campGround: Int, cells: List<Paths.Cell>): List<CampPath> =
+        cells.filter { it.y == null }.groupBy { outward(it) }.flatMap { (outward, side) ->
+            val rows = side.groupBy { maxOf(abs(it.x), abs(it.z)) }.toSortedMap().values.map { row -> row.mapNotNull { bareGround(world, fireX + it.x, campGround, fireZ + it.z) } }
+            val heights = rows.map { row -> row.map { height(it, outward) }.sorted().let { it.getOrNull(it.size / 2) } }
+            Paths.overHills(heights, campGround).zip(rows).flatMap { (row, grounds) -> grounds.map { CampPath(it, row, outward) } }
+        }
+
+    private fun outward(cell: Paths.Cell) = when {
+        cell.z >= Paths.START -> BlockFace.SOUTH
+        cell.z <= -Paths.START -> BlockFace.NORTH
+        cell.x > 0 -> BlockFace.EAST
+        else -> BlockFace.WEST
+    }
+
+    /** The ground of the camp, or a step that was made there before. Null when something stands on it. */
+    private fun bareGround(world: World, x: Int, campGround: Int, z: Int): Block? {
+        val ground = floor(world, x, campGround, z)
+        val above = ground.getRelative(BlockFace.UP)
+        if (isStep(above)) return above
+        return ground.takeIf { isWild(it.type) && above.isPassable && !above.isLiquid }
+    }
+
+    /** What you walk on at about this height. Not the highest ground: part of a hill can hang over the camp like a roof. */
+    private fun floor(world: World, x: Int, y: Int, z: Int): Block {
+        val here = world.getBlockAt(x, y, z)
+        if (isGround(here)) return generateSequence(here) { it.getRelative(BlockFace.UP) }.takeWhile { it.y < world.maxHeight && isGround(it) }.last()
+        return generateSequence(here) { it.getRelative(BlockFace.DOWN) }.first { isGround(it) || it.isLiquid || it.y <= world.minHeight }
+    }
+
+    private fun isStep(block: Block) = Land.entries.any { it.steps == block.type }
+
+    /** A step down is as high as the row before it. */
+    private fun height(ground: Block, outward: BlockFace) = if ((ground.blockData as? Stairs)?.facing == outward.oppositeFace) ground.y - 1 else ground.y
+
+    private fun campPathBlocks(path: CampPath, land: Land): List<Pair<Block, BlockData>> {
+        val air = Material.AIR.createBlockData()
+        val y = path.row.y
+        val now = path.ground
+        fun at(height: Int) = now.world.getBlockAt(now.x, height, now.z)
+        val top = if (path.row.step == 0) land.path.createBlockData()
+            else land.steps.createBlockData { (it as Stairs).facing = if (path.row.step > 0) path.outward else path.outward.oppositeFace }
+        val isSame = now.y == y && path.row.step == 0
+        val clear = (maxOf(now.y + 1, if (isSame) y + 1 else y + HEADROOM) downTo y + 1).map(::at).filter { it.isPassable || isWild(it.type) || isStep(it) || isNaturalLeaf(it) }
+        // The ground itself goes under a path that's higher, and grass doesn't live under a block.
+        val fill = (now.y..<y).map { at(it) to land.foundation.createBlockData() }
+        return clear.map { it to air } + fill + (at(y) to top)
+    }
+
+    /** Ground the world made by itself. */
+    private fun isWild(type: Material) = isEarth(type) || Tag.BASE_STONE_OVERWORLD.isTagged(type) || Tag.TERRACOTTA.isTagged(type) || type == Material.SANDSTONE || type == Material.RED_SANDSTONE
+
+    /** Where you'd have to jump or couldn't get through on the way from the fire. */
+    private fun campPathProblems(world: World, fireX: Int, fireZ: Int, campGround: Int, cells: List<Paths.Cell>): List<String> =
+        campPaths(world, fireX, fireZ, campGround, cells).mapNotNull { path ->
+            val now = path.ground
+            val facing = (now.blockData as? Stairs)?.facing
+            val wanted = if (path.row.step == 0) null else if (path.row.step > 0) path.outward else path.outward.oppositeFace
+            if (now.y == path.row.y && facing == wanted) null else "camp path ${now.x} ${now.y} ${now.z} should be at ${path.row.y}${if (wanted != null) " with a step" else ""}"
+        }
 
     /**
      * What's wrong with a finished building: blocks that are missing or changed, that would drop off at the next touch, water
@@ -255,11 +379,12 @@ class BuildingPlacer(private val plugin: Plugin) {
 
     /** Where you couldn't walk from the camp to a door: a missing path, a step without stairs, or something above it. */
     fun pathProblems(world: World, fireX: Int, fireZ: Int, campGround: Int, stage: Int, land: Land, level: (Plot) -> Int): CompletableFuture<List<String>> {
-        val cells = Paths.cells(stage, campGround, level).filter { it.y != null }
+        val all = Paths.cells(stage, campGround, level)
+        val cells = all.filter { it.y != null }
         val found = CompletableFuture<List<String>>()
         onLand(world, fireX + cells.minOf { it.x }..fireX + cells.maxOf { it.x }, fireZ + cells.minOf { it.z }..fireZ + cells.maxOf { it.z }, found) { task ->
             task.cancel()
-            found.complete(cells.mapNotNull { cell ->
+            found.complete(campPathProblems(world, fireX, fireZ, campGround, all) + cells.mapNotNull { cell ->
                 val block = world.getBlockAt(fireX + cell.x, cell.y!!, fireZ + cell.z)
                 val wanted = if (cell.stairs == null) land.path else land.steps
                 val above = (1..2).map { block.getRelative(BlockFace.UP, it) }
@@ -437,7 +562,9 @@ class BuildingPlacer(private val plugin: Plugin) {
 
     private fun isEarth(type: Material) = Tag.DIRT.isTagged(type) || Tag.SAND.isTagged(type) || type in EARTH
 
-    private fun isGround(block: Block) = (block.type.isOccluding || block.type in EARTH) && !Tag.LOGS.isTagged(block.type) && !Tag.LEAVES.isTagged(block.type)
+    private fun isGround(block: Block) = isGround(block.type)
+
+    private fun isGround(type: Material) = (type.isOccluding || type in EARTH) && !Tag.LOGS.isTagged(type) && !Tag.LEAVES.isTagged(type)
 
     /**
      * Runs [work] every tick on the region that has this land, until it cancels the task. The land stays loaded until then. On
@@ -493,6 +620,7 @@ class BuildingPlacer(private val plugin: Plugin) {
         /** Of the whole land, when looking for trees: 15 ticks or so. */
         const val COLUMNS_PER_TICK = 200
         val SIDES = listOf(BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)
+        val WATER = setOf(Material.WATER, Material.SEAGRASS, Material.TALL_SEAGRASS, Material.KELP, Material.KELP_PLANT)
         /** What was swimming where the building is now. */
         val FROM_A_LAKE = setOf(Material.COD, Material.SALMON, Material.TROPICAL_FISH, Material.PUFFERFISH, Material.INK_SAC, Material.GLOW_INK_SAC, Material.BONE_MEAL, Material.KELP, Material.SEAGRASS)
         /** Also ground, though these aren't full blocks or in one of the game's lists. */

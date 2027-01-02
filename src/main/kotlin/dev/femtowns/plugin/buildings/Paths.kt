@@ -16,7 +16,7 @@ object Paths {
     data class Cell(val x: Int, val z: Int, val y: Int? = null, val stairs: BlockFace? = null)
 
     /** Outside the fire and its seats. */
-    private const val START = 5
+    const val START = 5
     /** The strip between the camp and the buildings. */
     private val STRIP = 14..15
 
@@ -28,6 +28,26 @@ object Paths {
             val out = (START..<STRIP.first).flatMap { far -> (-1..1).map { along -> at(side, far, along) } }
             val middle = STRIP.flatMap { far -> (-1..1).map { along -> at(side, far, along).copy(y = camp) } }
             out + middle + plots.flatMap { toDoor(it, side, camp, level(it)) }
+        }
+    }
+
+    /** One row of a path through the camp: how high, and whether it's a step up or down when you walk away from the fire. */
+    data class Row(val y: Int, val step: Int)
+
+    /**
+     * The path from the fire to the strip at [camp] height, over ground that isn't flat. [ground] is the height of every row, or null
+     * where something stands. It follows the ground as far as it can with one step per row, and ends level with the strip.
+     */
+    fun overHills(ground: List<Int?>, camp: Int): List<Row> {
+        val heights = IntArray(ground.size)
+        var last = camp
+        for (i in ground.indices) { last = (ground[i] ?: last).coerceIn(last - 1, last + 1); heights[i] = last }
+        // The strip has no steps of its own here, so the last row has to be level with it.
+        heights[heights.lastIndex] = camp
+        for (i in ground.indices.reversed().drop(1)) heights[i] = heights[i].coerceIn(heights[i + 1] - 1, heights[i + 1] + 1)
+        return heights.indices.map { i ->
+            val before = if (i == 0) camp else heights[i - 1]
+            Row(maxOf(heights[i], before), (heights[i] - before).sign)
         }
     }
 

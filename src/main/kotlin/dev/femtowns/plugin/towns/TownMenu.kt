@@ -241,14 +241,14 @@ class TownMenu(private val plugin: FemTownsPlugin, private val towns: TownRegist
             ) + listOfNotNull(plugin.upkeep?.takeIf { it.price(town) > 0 }?.state(town)) + when {
                 town.growing != null -> listOf(Messages.text("grow.now"))
                 town.stage < 2 -> listOf(Messages.text("yard.menu-later"))
-                else -> listOf(Messages.text("yard.menu", "direction" to Upgrades.yards(town.stage)))
+                else -> listOf(Messages.text("yard.menu", "direction" to Upgrades.yards(town)))
             },
             icon = stage.icon,
             buttons = listOfNotNull(
                 if (town.growing != null || plugin.upgrades?.canGrow(town) != true) null
                 else Button(Messages.text("grow.button", "stage" to Upgrades.stageName(town.stage + 1)), Material.OAK_LOG, Messages.text("grow.hint", "percent" to plugin.upgrades!!.materials(town).percent)) { grow(player, id) },
                 if (town.stage < 2) null else Button(Messages.text("yard.button"), Material.OAK_FENCE, Messages.text("yard.hint")) {
-                    player.sendMessage(Messages.chat(if (player.world.uid == town.world) "yard.shown" else "yard.wrong-world", "direction" to Upgrades.yards(town.stage)))
+                    player.sendMessage(Messages.chat(if (player.world.uid == town.world) "yard.shown" else "yard.wrong-world", "direction" to Upgrades.yards(town)))
                     plugin.yards?.show(player, town)
                 },
                 if (!founder || town.stage < 2) null else colourButton(player, town) { town(player, id) },
@@ -371,7 +371,7 @@ class TownMenu(private val plugin: FemTownsPlugin, private val towns: TownRegist
             text = listOfNotNull(
                 Messages.text("grow.sure", "town" to town.name, "stage" to Upgrades.stageName(stage), "price" to price(price)), weekly(stage),
                 Messages.text("grow.sure-gone"),
-                if (stage == 4) Messages.text("grow.sure-yards-stay") else Messages.text(if (stage == 2) "grow.sure-yard" else "grow.sure-second-yard", "direction" to Upgrades.newYard(stage)),
+                if (stage == 4) Messages.text("grow.sure-yards-stay") else Messages.text(if (stage == 2) "grow.sure-yard" else "grow.sure-second-yard", "direction" to Upgrades.newYard(town, stage)),
                 Messages.text("grow.sure-colour", "colour" to Messages.text("colour.${plugin.builds?.of(town.camp)?.colour ?: Build.FIRST_COLOUR}")),
             ),
             yes = Messages.text("claim.sure-yes", "price" to price(price)),

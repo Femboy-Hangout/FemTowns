@@ -70,13 +70,29 @@ class TownshipIT {
                 assertEquals("only build in the yard", refused(founder, -20, -20), "That yard isn't there yet")
                 assertEquals(0, smiths(staff))
 
+                for ((dx, dz) in listOf(17 to 17, 32 to 17, 17 to 32, 32 to 32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz")
+                assertEquals("minecraft:oak_sign", s.block(camp.x + 18, floor, camp.z + 17))
+                assertTrue(!s.hasPost(camp, -17, -17), "That yard isn't there yet")
+                // What's in the corners before the yard opens counts as its ground: a post goes on top, and next to shallow water.
+                s.setBlock(camp.x - 32, floor, camp.z - 32, "gold_block")
+                s.setBlock(camp.x - 17, floor, camp.z - 32, "water")
+                // And someone took a post away.
+                for (up in 2 downTo 0) s.setBlock(camp.x + 32, floor + up, camp.z + 32, "air")
+
                 // Something of theirs in the first yard, which has to stay.
                 s.setBlock(camp.x + 20, floor, camp.z + 20, "diamond_block")
                 val sure = s.untilSureToGrow(founder, "Elm", money = 10_000, to = "Township")
                 val chat = founder.chatCount()
                 repeat(2) { founder.clickContainerSlot(sure, TownScenes.YES) }
                 s.heard(founder, chat, "Elm is a Township now", 240)
-                s.heard(founder, chat, "a second yard now, in the north-west")
+                s.heard(founder, chat, Regex.escape("a second yard now, in the north-west (x ${camp.x - 24}, z ${camp.z - 24})"))
+                Thread.sleep(3000)
+                for ((dx, dz) in listOf(-17 to -17, -32 to -17, -18 to -32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz")
+                assertEquals("minecraft:lantern", s.block(camp.x - 32, floor + 3, camp.z - 32), "No post on the gold")
+                assertEquals("minecraft:gold_block", s.block(camp.x - 32, floor, camp.z - 32))
+                assertTrue("Town yard" in s.console("execute in minecraft:overworld run data get block ${camp.x - 18} $floor ${camp.z - 17} front_text", "block data"), "No sign")
+                assertTrue(!s.hasPost(camp, 32, 32), "The post they took away came back")
+                println("PASS posts and signs")
                 assertEquals(2500, s.balance(founder))
                 assertEquals("minecraft:diamond_block", s.block(camp.x + 20, floor, camp.z + 20))
                 // The question about the Homestead's upgrade is old now.
@@ -97,6 +113,7 @@ class TownshipIT {
                 s.console("femtowns repair Elm", "Elm")
                 Thread.sleep(20_000)
                 assertEquals(1, smiths(staff), "After a repair")
+                assertTrue(!s.hasPost(camp, 32, 32), "The repair put a post back")
 
                 val workers = s.press(founder, s.town(founder, "Elm"), "Workers", "Workers")
                 assertTrue(workers.title.isNotEmpty())

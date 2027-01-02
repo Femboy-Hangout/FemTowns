@@ -35,6 +35,7 @@ data class Build(
 class BuildRegistry(private val database: Database) {
     private val byCamp = ConcurrentHashMap<Int, Build>()
     private val copied = ConcurrentHashMap<Int, Set<Plot>>()
+    private val marked = ConcurrentHashMap<Int, Set<Plot>>()
 
     init {
         database.run { db ->
@@ -49,7 +50,13 @@ class BuildRegistry(private val database: Database) {
                 }
             }
             db.createStatement().use { statement ->
-                statement.executeQuery("SELECT camp, plot FROM ft_yards").use { rows -> while (rows.next()) copied.merge(rows.getInt(1), setOf(Plot.valueOf(rows.getString(2)))) { a, b -> a + b } }
+                statement.executeQuery("SELECT camp, plot, marked FROM ft_yards").use { rows ->
+                    while (rows.next()) {
+                        val yard = setOf(Plot.valueOf(rows.getString(2)))
+                        copied.merge(rows.getInt(1), yard) { a, b -> a + b }
+                        if (rows.getBoolean(3)) marked.merge(rows.getInt(1), yard) { a, b -> a + b }
+                    }
+                }
             }
         }.join()
     }
@@ -59,6 +66,18 @@ class BuildRegistry(private val database: Database) {
 
     /** Which yards of this camp have a copy of their ground. */
     fun copies(camp: Int): Set<Plot> = copied[camp].orEmpty()
+
+    /** Which yards of this camp got their posts and sign, also when someone took them away since. */
+    fun marked(camp: Int): Set<Plot> = marked[camp].orEmpty()
+
+    fun saveMarked(camp: Int, plot: Plot): CompletableFuture<Unit> = database.run { db ->
+        db.prepareStatement("UPDATE ft_yards SET marked = TRUE WHERE camp = ? AND plot = ?").use { it.setInt(1, camp); it.setString(2, plot.name); it.executeUpdate() }
+    }.thenAccept { marked.merge(camp, setOf(plot)) { a, b -> a + b } }.thenApply { }
+
+    /** The yards are cleared, so the next founder needs new posts. */
+    fun forgetMarked(camp: Int): CompletableFuture<Unit> = database.run { db ->
+        db.prepareStatement("UPDATE ft_yards SET marked = FALSE WHERE camp = ?").use { it.setInt(1, camp); it.executeUpdate() }
+    }.thenAccept { marked.remove(camp) }.thenApply { }
 
     /** The first copy counts: later there can be something built there. */
     fun saveGround(camp: Int, plot: Plot, ground: () -> ByteArray): CompletableFuture<Unit> = database.run { db ->

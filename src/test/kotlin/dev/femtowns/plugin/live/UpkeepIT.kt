@@ -243,7 +243,12 @@ class UpkeepIT {
         // Nothing around it changed, and it's for sale again.
         s.server.sendConsoleCommand("femtowns buildtest ${camp.number} plains")
         assertTrue("problems=0 " in s.server.awaitLog(Regex("buildtest ${camp.number} (done|failed)"), Duration.ofSeconds(90), from).substringAfterLast("buildtest ${camp.number} done"), "The houses changed")
+        // Counting made it all glass, and posts only go on the ground that was there.
+        fill("$x1 -64 $z1", "$x2 -64 $z2", "bedrock"); fill("$x1 -63 $z1", "$x2 -62 $z2", "dirt"); fill("$x1 -61 $z1", "$x2 -61 $z2", "grass_block")
+        fill("$x1 $floor $z1", "$x2 ${floor + 69} $z2", "air")
         s.buy(rival, camp, "Ash", money = 3500)
+        Thread.sleep(3000)
+        for ((dx, dz) in listOf(17 to 17, 32 to 32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz for the next founder")
         println("PASS the yard is cleared")
     }
 }

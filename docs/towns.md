@@ -45,9 +45,9 @@ People who build on the land of a camp that isn't sold yet get a warning, becaus
 3. Pick the town's colour, for the banners, beds, carpets and the scarecrow. You can change it later.
 4. Press **Start building**, look at the price once more (2,500 money), and say yes.
 
-The buildings go up around the camp one after the other, within about a minute. Trees, hills and anything built where the houses and paths come disappear. Pets, villagers and boats on those spots are brought to the campfire. If there's a chest with items in the way, nothing is paid and you're told where it is.
+The buildings go up around the camp one after the other, within about a minute. Trees, hills and anything built where the houses and paths come disappear. Where the ground goes up or down, the paths get stairs. Pets, villagers and boats on those spots are brought to the campfire. If there's a chest with items in the way, nothing is paid and you're told where it is.
 
-**The yard** is 16 x 16 blocks, south-east of the campfire. You and your helpers can build there, from the bottom of the world to the top. Forgot where it is? **Show the yard** in `/town` draws green sparks around it. Nothing else in the town can be changed, and water, pistons and trees can't cross the yard's edge.
+**The yard** is 16 x 16 blocks, south-east of the campfire. You and your helpers can build there, from the bottom of the world to the top. There's a lantern post on every corner, and a sign at the one closest to the campfire. You can take those away, they don't come back. Forgot where it is? `/town` says the coordinates of its middle, and **Show the yard** draws green sparks around it for a minute. Nothing else in the town can be changed, and water, pistons and trees can't cross the yard's edge.
 
 What it costs is in the [settings](configuration.md#configyml).
 
@@ -57,7 +57,7 @@ It works the same way: `/town`, **Grow to a Township**. It takes 512 logs, 256 s
 
 You get a smithy, a stable, a market and a third house, on the two sides of the camp that were still empty. There's a second worker, and [the smith](#the-smith), [the stablehand](#the-stable) and [the explorer](#the-explorer) move in. The innkeeper has a third meal.
 
-**A second yard** of 16 x 16 opens in the north-west. The one you have stays as it is. You can't carry water or push blocks from one to the other.
+**A second yard** of 16 x 16 opens in the north-west, with its own posts and sign. The one you have stays as it is. You can't carry water or push blocks from one to the other.
 
 ## Growing to a Market Town
 
@@ -159,7 +159,7 @@ Everything is in `/femtowns menu`, behind the bell in the bottom corner. The com
 | `/femtowns setstage <town> <stage>` | Moves a town up to 2, 3 or 4 (Homestead, Township, Market Town) without anyone paying. It says what will happen first, and does it with `confirm`. What was handed in is gone, and it can't go back down. It counts as if it was paid, so whoever buys the town later pays the normal price. A paused town has to pay first |
 | `/femtowns wait <town>` | Leaves a town that doesn't pay alone for 4 more weeks |
 | `/femtowns skipdays town <town> <days>`, `/femtowns skipdays camp <number> <days>` | **Only for test servers.** As if days went by for a town's upkeep and workers, or for a yard that's going to be cleared |
-| `/femtowns repair <town>` | Checks access, the land in Lands and the villagers, and puts back what's missing from the houses. Never touches a yard. Safe to do as often as you like |
+| `/femtowns repair <town>` | Checks access, the land in Lands and the villagers, and puts back what's missing from the houses. Never touches what's in a yard, it only adds the lantern posts if the yard never got them. Safe to do as often as you like |
 
 Who changed what is in the console and the database.
 

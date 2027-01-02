@@ -30,7 +30,7 @@ class BuildingsIT {
     /** On flat land, but one has a hill, a pond and trees in the way. */
     @Test
     fun `every kind of land`() {
-        val s = TownScenes()
+        val s = TownScenes(needsLands = false)
         s.server.use { server ->
             server.start()
             val staff = s.join("Staff")
@@ -49,6 +49,8 @@ class BuildingsIT {
                         // The second house: a hill of seven. The farm: a pond. The well: trees.
                         fill(1..14, -61..-55, 15..31, "stone"); fill(1..14, -54..-54, 15..31, "grass_block")
                         fill(17..29, -63..-61, 3..12, "water")
+                        // On the way out of the camp: a hill of three to the east, that goes on over the path along the buildings.
+                        fill(9..15, -60..-58, -3..3, "dirt"); fill(9..15, -57..-50, -3..3, "air"); fill(9..15, -58..-58, -3..3, "grass_block")
                         for (at in listOf(18 to -10, 24 to -6, 28 to -11)) s.run("execute in minecraft:overworld run place feature minecraft:oak ${camp.x + at.first} -60 ${camp.z + at.second}")
                     }
                     // Someone stands where the first house comes.
@@ -71,7 +73,7 @@ class BuildingsIT {
     /** Trees right at the edges of the plots and paths. The game's own ones, and one made by hand so every block of it is known. */
     @Test
     fun `no half trees`() {
-        val s = TownScenes()
+        val s = TownScenes(needsLands = false)
         s.server.use { server ->
             server.start()
             val staff = s.join("Staff")
@@ -116,7 +118,7 @@ class BuildingsIT {
     /** Pets, villagers, a boat and an item frame where a house comes. */
     @Test
     fun `nobody ends up in a wall`() {
-        val s = TownScenes()
+        val s = TownScenes(needsLands = false)
         s.server.use { server ->
             server.start()
             val staff = s.join("Staff")
@@ -149,7 +151,7 @@ class BuildingsIT {
     /** At camps the world made by itself, with its own hills, trees and water. */
     @Test
     fun `in natural land`() {
-        val s = TownScenes(normalWorld = true)
+        val s = TownScenes(normalWorld = true, needsLands = false)
         s.server.use { server ->
             server.start()
             val staff = s.join("Staff")
@@ -157,6 +159,8 @@ class BuildingsIT {
                 s.makeStaff("Staff")
                 // Sheep eat the grass, and then it looks like a wrong block.
                 s.run("gamerule mob_griefing false")
+                // Foxes and wolves hunt there. That pets and people are safe is in the test about walls.
+                s.run("gamerule mob_drops false")
                 // Up to 34,000 blocks for each town, so it goes three times as fast. Folia doesn't have this command.
                 if (System.getProperty("live.platform") == "paper") s.console("tick rate 60", "target tick rate")
                 val bad = ArrayList<String>()

@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.12.0)
+## What exists (0.12.1)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -38,6 +38,7 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `buildings/Builds.kt` | What stands around each camp: the stage, the colour, the kind of land and the height of every building. Saved by camp, because it stays when a town is given up |
 | `buildings/BuildingTest.kt` | `/femtowns buildtest` |
 | `buildings/HandIn.kt`, `buildings/Upkeep.kt` | Rules for materials and upkeep |
+| `buildings/YardMarks.kt` | Where the lantern posts and the sign of a yard go |
 | `buildings/YardCopy.kt` | What the ground of a yard was like, so clearing it can put that back |
 | `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
 | `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
