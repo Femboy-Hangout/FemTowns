@@ -126,13 +126,12 @@ class Upgrades(
         say(player, "grow.busy")
         val hours = player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 20 / 3600
         val balance = money.balance(player.uniqueId) ?: 0
-        construction.fullChest(world, camp, y, town.stage, stage)
+        construction.fullChest(world, camp, y, stage, builds.of(camp.id), builds)
             .thenCompose { chest ->
                 if (chest != null) throw NotPaid(Messages.chat("grow.chest", "x" to chest.blockX, "y" to chest.blockY, "z" to chest.blockZ))
                 construction.prepare(world, camp, y, stage, builds.of(camp.id))
             }
             .thenCompose { ready -> builds.change(camp.id) { it.copy(land = ready.land, levels = ready.levels) } }
-            .thenCompose { construction.copyYards(world, camp, stage, builds) }
             .thenCompose { towns.change(id) { now ->
                 if (now.stage != town.stage || now.growing != null || !now.isFounder(player.uniqueId) || !materials(now).isComplete) null
                 else now.copy(growing = Town.Growing(Town.Growing.Step.PAYING, stage, price))
@@ -182,13 +181,12 @@ class Upgrades(
         if (town.growing != null || id in building || !starting.add(id)) return no("grow.busy-already")
         // Counts as paid, or whoever buys the town after this founder would get it for the price of a camp.
         val worth = (town.stage + 1..stage).sumOf { plugin.settings.growing(it).money }
-        return construction.fullChest(world, camp, y, town.stage, stage)
+        return construction.fullChest(world, camp, y, stage, builds.of(camp.id), builds)
             .thenCompose { chest ->
                 if (chest != null) throw NotPaid(Messages.chat("grow.chest", "x" to chest.blockX, "y" to chest.blockY, "z" to chest.blockZ))
                 construction.prepare(world, camp, y, stage, builds.of(camp.id))
             }
             .thenCompose { ready -> builds.change(camp.id) { it.copy(land = ready.land, levels = ready.levels) } }
-            .thenCompose { construction.copyYards(world, camp, stage, builds) }
             .thenCompose { towns.change(id, log = by to "moved ${town.name} from stage ${town.stage} to $stage") { now ->
                 if (now.stage != town.stage || now.growing != null) null else paid(now.copy(growing = Town.Growing(Town.Growing.Step.PAYING, stage, worth)))
             } }
@@ -238,7 +236,9 @@ class Upgrades(
         if (camp == null || world == null || y == null || !building.add(town.id)) return
         builds.change(camp.id) { it.copy(stage = town.stage, spent = town.paid) }
             .thenCompose { build -> ready(world, camp, y, town.stage, build) }
-            .thenCompose { construction.build(world, camp, y, it, town.stage) }
+            .thenCompose { build -> construction.openLand(world, camp, y, town.stage, build, builds, sign()).thenCompose { flat ->
+                construction.build(world, camp, y, build, town.stage, builds).thenApply { flat + it }
+            } }
             .thenCompose { changed -> towns.change(town.id) { it.copy(growing = null) }.thenApply { it to changed } }
             .whenComplete { result, error ->
                 building -= town.id
@@ -251,12 +251,14 @@ class Upgrades(
             }
     }
 
+    private fun sign() = listOf("yard.sign-1", "yard.sign-2", "yard.sign-3", "yard.sign-4").map { Messages.text(it) }
+
     /** So people can find them. Does nothing for a yard that had its posts already. */
     fun markYards(town: Town) {
         val camp = camps.get(town.camp) ?: return
         val world = plugin.server.getWorld(town.world) ?: return
         if (town.stage < 2 || !marking.add(camp.id)) return
-        construction.markYards(world, camp, town.stage, builds, listOf("yard.sign-1", "yard.sign-2", "yard.sign-3", "yard.sign-4").map { Messages.text(it) }).whenComplete { _, error ->
+        construction.markYards(world, camp, town.stage, builds, sign()).whenComplete { _, error ->
             marking -= camp.id
             if (error != null) plugin.logger.log(Level.WARNING, "Couldn't put posts around the yards of ${town.name}. The next start tries again.", error)
         }

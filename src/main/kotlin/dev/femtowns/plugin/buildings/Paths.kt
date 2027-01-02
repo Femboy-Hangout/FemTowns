@@ -20,7 +20,7 @@ object Paths {
     /** The strip between the camp and the buildings. */
     private val STRIP = 14..15
 
-    /** [level] is what [Ground.level] said for a building, [camp] the ground the campfire stands on. */
+    /** [level] is how high a building stands: as high as the camp, unless it is from before 0.13.0. [camp] the ground the campfire stands on. */
     fun cells(stage: Int, camp: Int, level: (Plot) -> Int): List<Cell> {
         val bySide = Plot.entries.filter { it.isNextToCamp && it.stage <= stage }.groupBy { Turn.of(it.area) }
         val more = if (Plot.GATE.stage > stage) emptyList() else toGate(camp, level(Plot.GATE)) + listOf(Plot.TOWN_HALL, Plot.GUARD_HOUSE).flatMap { toCorner(it, level) }

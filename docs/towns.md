@@ -46,9 +46,9 @@ People who build on the land of a camp that isn't sold yet get a warning, becaus
 3. Pick the town's colour, for the banners, beds, carpets and the scarecrow. You can change it later.
 4. Press **Start building**, look at the price once more (2,500 money), and say yes.
 
-The buildings go up around the camp one after the other, within about a minute. Trees, hills and anything built where the houses and paths come disappear. Where the ground goes up or down, the paths get stairs. Pets, villagers and boats on those spots are brought to the campfire. If there's a chest with items in the way, nothing is paid and you're told where it is.
+The buildings go up around the camp one after the other, within about a minute. First the land gets flat, as high as the campfire, so trees, hills and anything you built there before disappear. Around it a slope goes up or down to the land next to it. Only the camp in the middle stays. Pets, villagers and boats on those spots are brought to the campfire. If there's a chest with items in the way, nothing is paid and you're told where it is.
 
-**The yard** is 16 x 16 blocks, south-east of the campfire. You and your helpers can build there, from the bottom of the world to the top. There's a lantern post on every corner, and a sign at the one closest to the campfire. You can take those away, they don't come back. Forgot where it is? `/town` says the coordinates of its middle, and **Show the yard** draws green sparks around it for a minute. Nothing else in the town can be changed, and water, pistons and trees can't cross the yard's edge.
+**The yard** is 16 x 16 blocks, flat, south-east of the campfire. You and your helpers can build there, from the bottom of the world to the top. There's a lantern post on every corner, and a sign at the one closest to the campfire. You can take those away, they don't come back. Forgot where it is? `/town` says the coordinates of its middle, and **Show the yard** draws green sparks around it for a minute. Nothing else in the town can be changed, and water, pistons and trees can't cross the yard's edge.
 
 What it costs is in the [settings](configuration.md#configyml).
 
@@ -160,7 +160,7 @@ Everything is in `/femtowns menu`, behind the bell in the bottom corner. The com
 | `/femtowns setstage <town> <stage>` | Moves a town up to 2, 3 or 4 (Homestead, Township, Market Town) without anyone paying. It says what will happen first, and does it with `confirm`. What was handed in is gone, and it can't go back down. It counts as if it was paid, so whoever buys the town later pays the normal price. A paused town has to pay first |
 | `/femtowns wait <town>` | Leaves a town that doesn't pay alone for 4 more weeks |
 | `/femtowns skipdays town <town> <days>`, `/femtowns skipdays camp <number> <days>` | **Only for test servers.** As if days went by for a town's upkeep and workers, or for a yard that's going to be cleared |
-| `/femtowns repair <town>` | Checks access, the land in Lands and the villagers, and puts back what's missing from the houses. Never touches what's in a yard, it only adds the lantern posts if the yard never got them. Safe to do as often as you like |
+| `/femtowns repair <town>` | Checks access, the land in Lands and the villagers, and puts back what's missing from the houses. In a town from before 0.13.0 it also makes the land flat, and a yard nobody did anything in. Houses that are there keep their height. Never touches what's in a yard, it only adds the lantern posts if the yard never got them. Safe to do as often as you like |
 
 Who changed what is in the console and the database.
 

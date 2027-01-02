@@ -4,7 +4,7 @@
 
 A map of the code for developers: what exists, and where new code goes.
 
-## What exists (0.12.2)
+## What exists (0.13.0)
 
 Under `src/main/kotlin/dev/femtowns/plugin/`:
 
@@ -32,14 +32,15 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `towns/TownMenu.kt`, `towns/TownCommand.kt` | The Camp Leader, the Mayor and `/town` |
 | `towns/TownStaff.kt` | Towns in `/femtowns` and the staff menu |
 | `buildings/Layout.kt` | The town map: which spot belongs to which building or yard, and who can build where |
-| `buildings/Ground.kt`, `buildings/Turn.kt`, `buildings/Paths.kt` | How high a building stands on a hill, which way it faces, and the paths to the doors, the corners and the gate |
+| `buildings/Earthworks.kt` | How high the land of a town gets: flat, with a slope around it |
+| `buildings/Ground.kt`, `buildings/Turn.kt`, `buildings/Paths.kt` | What a building digs away and fills up, which way it faces, and the paths to the doors, the corners and the gate |
 | `buildings/BuildingPlacer.kt` | Puts buildings and paths in the world, a few blocks per tick, and checks them |
 | `buildings/Construction.kt` | Everything a stage puts around a camp, one building after the other |
 | `buildings/Builds.kt` | What stands around each camp: the stage, the colour, the kind of land and the height of every building. Saved by camp, because it stays when a town is given up |
 | `buildings/BuildingTest.kt` | `/femtowns buildtest` |
 | `buildings/HandIn.kt`, `buildings/Upkeep.kt` | Rules for materials and upkeep |
 | `buildings/YardMarks.kt` | Where the lantern posts and the sign of a yard go |
-| `buildings/YardCopy.kt` | What the ground of a yard was like, so clearing it can put that back |
+| `buildings/YardCopy.kt` | What the ground of a yard was like when it opened, so clearing it can put that back |
 | `menus/Screen.kt` | What a menu is: `Choices`, `Confirm` or `TextInput` |
 | `menus/Menus.kt` | Shows a screen the right way, and makes sure it's only answered once |
 | `menus/ChestMenu.kt`, `menus/TextWindow.kt` | How a screen looks on Java. The chest has the same style as the menus of FemItems |
@@ -145,8 +146,13 @@ At the next start, `CLAIMING` is undone and `PAYING` is finished: a free camp is
 
 1. The land and the heights are worked out and saved in `ft_builds`.
 2. `PAYING` is saved, then the money is taken.
-3. `BUILDING` and the new stage are saved. The yard opens now.
-4. The buildings go up, and then it's a normal town again.
+3. `BUILDING` and the new stage are saved.
+4. The land is made flat. Then a copy of the new yard is saved and it opens: a yard with a height in `ft_builds` but without a copy in `ft_yards` is still closed.
+5. The buildings go up, and then it's a normal town again.
+
+Making the land flat never touches a building or an open yard. In the camp and on the slope it only changes columns where everything comes from nature, and nowhere one with things in a chest. The slope can go outside the town's own chunks, but only into the two around it that nobody can claim.
+
+A yard from before 0.13.0 can be on a hill. `/femtowns repair`, or the next stage, compares it with its copy. When nobody did anything there it's closed, made flat and opened again.
 
 The town stays `ACTIVE` all the time, so protection and `/town` keep working. `Upgrades.recover` ends what was left halfway: from `PAYING` on it always grows. While a town grows it can't be given up.
 

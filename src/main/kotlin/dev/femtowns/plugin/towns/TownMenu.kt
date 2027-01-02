@@ -370,8 +370,8 @@ class TownMenu(private val plugin: FemTownsPlugin, private val towns: TownRegist
             title = Messages.text("grow.sure-title"),
             text = listOfNotNull(
                 Messages.text("grow.sure", "town" to town.name, "stage" to Upgrades.stageName(stage), "price" to price(price)), weekly(stage),
-                Messages.text("grow.sure-gone"),
-                if (stage == 4) Messages.text("grow.sure-yards-stay") else Messages.text(if (stage == 2) "grow.sure-yard" else "grow.sure-second-yard", "direction" to Upgrades.newYard(town, stage)),
+                Messages.text("grow.sure-flat"),
+                if (stage == 4) Messages.text("grow.sure-yards-stay") else Messages.text(if (stage == 2) "grow.sure-new-yard" else "grow.sure-next-yard", "direction" to Upgrades.newYard(town, stage)),
                 Messages.text("grow.sure-colour", "colour" to Messages.text("colour.${plugin.builds?.of(town.camp)?.colour ?: Build.FIRST_COLOUR}")),
             ),
             yes = Messages.text("claim.sure-yes", "price" to price(price)),

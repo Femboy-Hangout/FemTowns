@@ -29,6 +29,12 @@ for path in sorted(glob.glob("target/surefire-reports/TEST-*.xml") + glob.glob("
 note("notice", "Quick tests", ", ".join(f"{count} {result}" for result, count in quick.items()))
 note("notice", "Tests on a real server", "\n".join(live) or "None ran")
 # GitHub shows ten of these for each step.
+if os.path.exists("target/heights.txt"):
+    # How high the land of each test town was before and after, in blocks above or below the campfire.
+    with open("target/heights.txt", encoding="utf-8") as maps:
+        for town in maps.read().split("# ")[1:8]:
+            title, _, rows = town.partition("\n")
+            note("notice", "Land of " + title.split(":")[0].split(" done")[0], title + "\n" + rows)
 for name, text in problems[:10]:
     note("error", name.replace(",", "").replace(":", " -"), text)
 summary = os.environ.get("GITHUB_STEP_SUMMARY")

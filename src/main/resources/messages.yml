@@ -314,10 +314,10 @@ grow:
   sure-title: "Start building?"
   # <town>, <price>
   sure: "<white>Grow <town> to a <stage> for <price>?</white>"
-  sure-gone: "<color:#ff6b81>Trees, hills and anything built where the new buildings and paths come will disappear.</color>"
+  sure-flat: "<color:#ff6b81>The land of the town becomes flat. Trees, hills and anything you built there disappear, and the edge slopes down or up to the land around it.</color>"
   # <direction>
-  sure-yard: "<gray>The yard comes in the <direction>. That spot isn't touched.</gray>"
-  sure-second-yard: "<gray>A second yard comes in the <direction>. That spot isn't touched, and neither is the yard you have.</gray>"
+  sure-new-yard: "<gray>Your yard comes in the <direction>, flat and ready to build on.</gray>"
+  sure-next-yard: "<gray>A second flat yard comes in the <direction>. What you built in the yard you have stays.</gray>"
   sure-yards-stay: "<gray>Your two yards aren't touched.</gray>"
   # <colour>
   sure-colour: "<gray>The town's colour:</gray> <white><colour></white>"
@@ -363,6 +363,7 @@ yard:
   not-yours: "<color:#ff6b81>This is <town>. Only its founder and helpers can build here.</color>"
   later: "<color:#ff6b81>You can't build here yet.</color> <color:#a1a1aa>Grow the town to a Homestead with /town, then you get a yard.</color>"
   outside: "<color:#ff6b81>You can only build in the yard.</color> <color:#a1a1aa>That's in the <direction>, between the lantern posts.</color>"
+  soon: "<color:#ff6b81>This yard is still being made flat.</color> <color:#a1a1aa>Give it a minute, then you can build here.</color>"
   # The sign at every new yard, four short lines. Signs that are there already don't change.
   sign-1: "<bold>Town yard</bold>"
   sign-2: "The founder and"

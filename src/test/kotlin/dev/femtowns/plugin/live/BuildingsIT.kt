@@ -1,5 +1,6 @@
 package dev.femtowns.plugin.live
 
+import dev.femtowns.plugin.buildings.Plot
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +22,9 @@ class BuildingsIT {
         val wrong = log.filter { "buildtest $camp: " in it }.map { it.substringAfter("buildtest ") }
         println("PASS? $done")
         wrong.forEach { println("  FAIL $it") }
+        // For GitHub, which shows them with the results.
+        val maps = log.filter { "heights $camp " in it }.map { it.substringAfter("heights ") }
+        java.io.File("target/heights.txt").appendText("# $done\n" + maps.joinToString("\n") + "\n")
         return done to wrong
     }
 
@@ -49,6 +53,11 @@ class BuildingsIT {
                         // The second house: a hill of seven. The farm: a pond. The well: trees.
                         fill(1..14, -61..-55, 15..31, "stone"); fill(1..14, -54..-54, 15..31, "grass_block")
                         fill(17..29, -63..-61, 3..12, "water")
+                        // The first yard is on a hill, and the second one in a hole.
+                        fill(17..34, -60..-56, 17..34, "stone"); fill(17..34, -55..-55, 17..34, "grass_block")
+                        fill(-32..-20, -62..-61, -32..-20, "air")
+                        // A pond up on the slope, that starts right next to the town.
+                        fill(32..43, -60..-56, -9..1, "stone"); fill(33..41, -57..-56, -7..-1, "water")
                         // On the way out of the camp: a hill of three to the east, that goes on over the path along the buildings.
                         fill(9..15, -60..-58, -3..3, "dirt"); fill(9..15, -57..-50, -3..3, "air"); fill(9..15, -58..-58, -3..3, "grass_block")
                         for (at in listOf(18 to -10, 24 to -6, 28 to -11)) s.run("execute in minecraft:overworld run place feature minecraft:oak ${camp.x + at.first} -60 ${camp.z + at.second}")
@@ -60,7 +69,9 @@ class BuildingsIT {
                     bad += wrong
                     if ("done" !in done) bad += done
                     assertTrue(staff.teleportCount() > before, "They're in the wall of the house")
-                    if (hilly) assertTrue("SECOND_HOUSE 4" in done, done)
+                    if (hilly) assertTrue("SECOND_HOUSE 0" in done, done)
+                    if (hilly) for (yard in listOf(Plot.FIRST_YARD, Plot.SECOND_YARD)) for (x in listOf(yard.area.x.first, yard.area.x.last)) for (z in listOf(yard.area.z.first, yard.area.z.last))
+                        assertEquals("minecraft:oak_fence", s.block(camp.x + x, TownScenes.FLOOR, camp.z + z), "No post at $yard $x $z")
                     // The same again, like after a restart: everything's there, so nothing changes.
                     if (hilly) assertTrue("changed=0 " in s.build(camp.number, land, colour).first, "It builds things twice")
                 }

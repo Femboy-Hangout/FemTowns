@@ -12,11 +12,17 @@ permissions:
 
 jobs:
   test:
-    name: ${{ matrix.platform }} ${{ matrix.mc }}
+    name: ${{ matrix.platform }} ${{ matrix.mc }} ${{ matrix.part.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        platform: [paper, folia]
+        # Building whole towns takes longest, so that runs next to the rest.
+        part:
+          - { name: hills, tests: 'BuildingsIT#*natural*' }
+          - { name: lands, tests: 'BuildingsIT#*kind*' }
+          - { name: rest, tests: '*IT,!BuildingsIT#*natural*,!BuildingsIT#*kind*' }
         include:
           - { platform: paper, mc: '26.4.1', api: '26.4.1.build.93-beta', client: '26.4.1-20261229.153546-47' }
           - { platform: folia, mc: '26.3', api: '26.3.build.255-stable', client: '26.3-3' }
@@ -31,11 +37,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .mc-test/cache
-          key: server-${{ matrix.platform }}-${{ matrix.mc }}-${{ github.run_id }}
+          key: server-${{ matrix.platform }}-${{ matrix.mc }}-${{ github.run_id }}-${{ matrix.part.name }}
           restore-keys: server-${{ matrix.platform }}-${{ matrix.mc }}-
       # ReloadIT updates from this one with PlugManX.
       - name: Build 0.12.0 to update from
-        if: matrix.platform == 'paper'
+        if: matrix.platform == 'paper' && matrix.part.name == 'rest'
         run: |
           git fetch --depth 1 origin 7608564a058e2eb120f06c7bcccf580d7715850c
           git worktree add "$RUNNER_TEMP/old" FETCH_HEAD
@@ -48,14 +54,14 @@ jobs:
       - name: Unit tests, then a real server without Lands
         run: |
           chmod +x mvnw
-          ./mvnw -B clean verify -P live-test \
+          ./mvnw -B clean verify -P live-test "-Dit.test=${{ matrix.part.tests }}" \
             "-Dpaper.api.version=${{ matrix.api }}" "-Dmcprotocollib.version=${{ matrix.client }}" \
             "-Dlive.platform=${{ matrix.platform }}" "-Dlive.mcVersion=${{ matrix.mc }}"
       - name: Show the result of every test
         if: always()
         run: python3 tools/test_results.py
       - name: Keep the jar
-        if: matrix.platform == 'paper'
+        if: matrix.platform == 'paper' && matrix.part.name == 'rest'
         uses: actions/upload-artifact@v4
         with:
           name: FemTowns
@@ -67,7 +73,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: server-log-${{ matrix.platform }}
+          name: server-log-${{ matrix.platform }}-${{ matrix.part.name }}
           path: |
             target/server-logs/*.log
             .mc-test/live-*/logs/latest.log

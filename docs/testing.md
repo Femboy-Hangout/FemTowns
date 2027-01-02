@@ -221,12 +221,21 @@ Paths through the camp over hills (0.12.1):
 | ✅ | On a real server: a hill of three on the way out of the camp, and camps the world made by itself, also where part of a hill hangs over the camp (`BuildingsIT`) |
 | ⬜ | By hand, on Java and Bedrock |
 
+Flat land (0.13.0):
+
+| Done | How |
+| --- | --- |
+| ✅ | The whole town is level, you can walk up the slope everywhere, it never reaches land someone else can claim, and a new town has no steps (`EarthworksTest`, `PathsTest`) |
+| ⬜ | On a real server: a yard on a hill, one in a hole, a pond, and seven towns in natural land. Everything is level and the second time nothing changes (`BuildingsIT`) |
+| ⬜ | With Lands: growing (`TownshipIT`), and a yard on a hill from 0.12.0 that nobody used (`UpdateIT`) |
+| ⬜ | By hand, on Java and Bedrock: does it look good, and is the slope nice to walk on |
+
 Lantern posts and signs at the yards (0.12.1):
 
 | Done | How |
 | --- | --- |
 | ✅ | Every post stays inside its yard, and a yard gets them once (`YardMarksTest`, `BuildRegistryTest`) |
-| ✅ | On a real server: both yards get them, something in a corner stays and the post goes next to it, a post someone took away doesn't come back (`TownshipIT`), a cleared yard gets new ones (`UpkeepIT`), and a town from 0.12.0 with things in its yard gets them too (`UpdateIT`) |
+| ✅ | On a real server: both yards get them, a post someone took away doesn't come back (`TownshipIT`), a cleared yard gets new ones (`UpkeepIT`), and a town from 0.12.0 with things in its yard gets them too (`UpdateIT`) |
 | ⬜ | By hand, on Java and Bedrock: are the posts and sign easy to find, also on hills and in a forest |
 
 The explorer:

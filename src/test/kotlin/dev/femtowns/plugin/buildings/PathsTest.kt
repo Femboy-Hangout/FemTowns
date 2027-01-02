@@ -6,11 +6,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PathsTest {
+    /** New towns are level. Houses from before 0.13.0 can be up to four higher or lower. */
+    private val HEIGHTS = 66..74
     private val doors = Plot.entries.filter { it.isNextToCamp }
 
     @Test
     fun `you can walk to every door, however high or low the building is`() {
-        for (level in 70 - Ground.MAX_FROM_CAMP..70 + Ground.MAX_FROM_CAMP) for (plot in doors) {
+        for (level in HEIGHTS) for (plot in doors) {
             val cells = Paths.cells(4, 70) { if (it == plot) level else 70 }.filter { it.y != null }.associateBy { it.x to it.z }
             val side = Turn.of(plot.area)
             val door = Paths.door(plot)
@@ -37,7 +39,7 @@ class PathsTest {
     /** Every height a corner and the building before it can have together. */
     @Test
     fun `you can walk to the corners and the gate too`() {
-        val heights = 70 - Ground.MAX_FROM_CAMP..70 + Ground.MAX_FROM_CAMP
+        val heights = HEIGHTS
         fun check(walk: List<Paths.Cell>, end: Int, what: String) {
             assertEquals(end to null, walk.last().y to walk.last().stairs, what)
             val feet = walk.map { it.y!! - if (it.stairs != null) 0.5 else 0.0 }
@@ -79,6 +81,9 @@ class PathsTest {
         assertEquals(List(9) { Paths.Row(70, 0) }, Paths.overHills(List(9) { 70 }, 70))
         assertEquals(listOf(0, 0, 1, 1, 0, 0, 0, -1, -1), Paths.overHills(listOf(70, 70, 71, 73, 72, 72, 72, 73, 73), 70).map { it.step })
     }
+
+    @Test
+    fun `a new town has no steps at all`() = assertEquals(emptyList(), Paths.cells(4, 70) { 70 }.filter { it.stairs != null || it.y != null && it.y != 70 })
 
     @Test
     fun `steps go up towards the higher side`() {

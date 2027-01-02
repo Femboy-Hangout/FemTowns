@@ -73,7 +73,7 @@ class TownshipIT {
                 for ((dx, dz) in listOf(17 to 17, 32 to 17, 17 to 32, 32 to 32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz")
                 assertEquals("minecraft:oak_sign", s.block(camp.x + 18, floor, camp.z + 17))
                 assertTrue(!s.hasPost(camp, -17, -17), "That yard isn't there yet")
-                // What's in the corners before the yard opens counts as its ground: a post goes on top, and next to shallow water.
+                // The yard gets flat when it opens: what stands or flows there then is gone.
                 s.setBlock(camp.x - 32, floor, camp.z - 32, "gold_block")
                 s.setBlock(camp.x - 17, floor, camp.z - 32, "water")
                 // And someone took a post away.
@@ -87,9 +87,7 @@ class TownshipIT {
                 s.heard(founder, chat, "Elm is a Township now", 240)
                 s.heard(founder, chat, Regex.escape("a second yard now, in the north-west (x ${camp.x - 24}, z ${camp.z - 24})"))
                 Thread.sleep(3000)
-                for ((dx, dz) in listOf(-17 to -17, -32 to -17, -18 to -32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz")
-                assertEquals("minecraft:lantern", s.block(camp.x - 32, floor + 3, camp.z - 32), "No post on the gold")
-                assertEquals("minecraft:gold_block", s.block(camp.x - 32, floor, camp.z - 32))
+                for ((dx, dz) in listOf(-17 to -17, -32 to -17, -17 to -32, -32 to -32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz")
                 assertTrue("Town yard" in s.console("execute in minecraft:overworld run data get block ${camp.x - 18} $floor ${camp.z - 17} front_text", "block data"), "No sign")
                 assertTrue(!s.hasPost(camp, 32, 32), "The post they took away came back")
                 println("PASS posts and signs")

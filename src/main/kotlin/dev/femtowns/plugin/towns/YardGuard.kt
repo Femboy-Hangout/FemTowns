@@ -1,6 +1,7 @@
 package dev.femtowns.plugin.towns
 
 import dev.femtowns.plugin.Messages
+import dev.femtowns.plugin.buildings.BuildRegistry
 import dev.femtowns.plugin.buildings.Plot
 import org.bukkit.GameMode
 import org.bukkit.HeightMap
@@ -59,7 +60,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * everything outside the yards is refused here. It also keeps water, pistons and the like from crossing a yard's edge.
  * Staff in creative can build everywhere.
  */
-class YardGuard(private val plugin: Plugin, private val towns: TownRegistry) : Listener {
+class YardGuard(private val plugin: Plugin, private val towns: TownRegistry, private val builds: BuildRegistry?) : Listener {
     private val lastTold = ConcurrentHashMap<UUID, Long>()
 
     private fun town(block: Block) = towns.at(block.world.uid, block.x, block.z)
@@ -67,7 +68,8 @@ class YardGuard(private val plugin: Plugin, private val towns: TownRegistry) : L
     /** The yard this block is in, if there's one yet. */
     private fun yard(town: Town?, block: Block): Pair<Int, Plot>? {
         if (town == null || !Plot.canBuild(town.stage, block.x - town.x, block.z - town.z)) return null
-        return town.id to Plot.at(block.x - town.x, block.z - town.z)!!
+        val plot = Plot.at(block.x - town.x, block.z - town.z)!!
+        return if (builds?.isClosed(town.camp, plot) == true) null else town.id to plot
     }
 
     private fun yard(block: Block) = yard(town(block), block)
@@ -84,7 +86,7 @@ class YardGuard(private val plugin: Plugin, private val towns: TownRegistry) : L
         val key = when {
             !town.isFounder(player.uniqueId) && !town.isHelper(player.uniqueId) -> "yard.not-yours"
             town.stage < 2 -> "yard.later"
-            yard(town, block) == null -> "yard.outside"
+            yard(town, block) == null -> if (Plot.canBuild(town.stage, block.x - town.x, block.z - town.z)) "yard.soon" else "yard.outside"
             else -> return null
         }
         return key to town

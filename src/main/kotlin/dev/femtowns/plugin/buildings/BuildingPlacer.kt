@@ -23,6 +23,7 @@ import org.bukkit.block.structure.StructureRotation
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Boat
 import org.bukkit.entity.EnderCrystal
+import org.bukkit.entity.Enemy
 import org.bukkit.entity.Entity
 import org.bukkit.entity.FallingBlock
 import org.bukkit.entity.Hanging
@@ -78,19 +79,6 @@ class BuildingPlacer(private val plugin: Plugin) {
 
     private val designs = ConcurrentHashMap<String, Design>()
 
-    /** The height for a building on this plot, see [Ground.level]. Loads the land first. */
-    fun findLevel(world: World, fireX: Int, fireZ: Int, plot: Plot, campY: Int): CompletableFuture<Int> {
-        val found = CompletableFuture<Int>()
-        val xs = fireX + plot.area.x.first..fireX + plot.area.x.last
-        val zs = fireZ + plot.area.z.first..fireZ + plot.area.z.last
-        onLand(world, xs, zs, found) { task ->
-            task.cancel()
-            // The campfire stands on the ground, so the ground is one lower.
-            found.complete(Ground.level(xs.flatMap { x -> zs.map { z -> surface(world, x, z) } }, campY - 1))
-        }
-        return found
-    }
-
     fun land(world: World, x: Int, y: Int, z: Int): CompletableFuture<Land> {
         val found = CompletableFuture<Land>()
         onLand(world, x..x, z..z, found) { task ->
@@ -100,19 +88,201 @@ class BuildingPlacer(private val plugin: Plugin) {
         return found
     }
 
-    /** A chest or something else with items in it, where one of [plots] or a path of [stage] comes. Loot nobody opened yet doesn't count. */
-    fun fullChest(world: World, fireX: Int, fireZ: Int, campGround: Int, plots: List<Plot>, stage: Int): CompletableFuture<Location?> {
-        val paths = Paths.cells(stage, campGround) { campGround }.filter { it.y != null }.mapTo(HashSet()) { it.x to it.z }
+    /** A chest or something else with items in it, where [free] says the ground changes or a building comes. Loot nobody opened yet doesn't count. */
+    fun fullChest(world: World, fireX: Int, fireZ: Int, campGround: Int, free: (Int, Int) -> Boolean): CompletableFuture<Location?> {
         val found = CompletableFuture<Location?>()
-        val reach = -Plot.REACH..Plot.REACH
+        val reach = -EDGE..EDGE
         onLand(world, fireX + reach.first..fireX + reach.last, fireZ + reach.first..fireZ + reach.last, found) { task ->
             task.cancel()
             val chunks = ((fireX + reach.first shr 4)..(fireX + reach.last shr 4)).flatMap { x -> ((fireZ + reach.first shr 4)..(fireZ + reach.last shr 4)).map { z -> world.getChunkAt(x, z) } }
             found.complete(chunks.flatMap { it.getTileEntities({ block ->
                 val x = block.x - fireX
                 val z = block.z - fireZ
-                block.y > campGround - Ground.MAX_FOUNDATION - Ground.MAX_FROM_CAMP && (plots.any { plot -> plot.area.contains(x, z) } || x to z in paths)
+                // The slope and the camp leave everything alone that isn't from nature.
+                block.y > campGround - Ground.MAX_FOUNDATION && Earthworks.outside(x, z) <= 0 && !Earthworks.isCamp(x, z) && free(x, z)
             }, false) }.firstOrNull { it is Container && (it as? Lootable)?.lootTable == null && !it.inventory.isEmpty }?.location)
+        }
+        return found
+    }
+
+    /**
+     * Makes the land of a town flat, see [Earthworks]. [free] says where that's allowed: not where a building or an open yard is.
+     * [isNewYard] is where trees go too. In the camp and on the slope only what comes from nature changes. Safe to call again.
+     */
+    fun level(world: World, fireX: Int, fireZ: Int, campGround: Int, free: (Int, Int) -> Boolean, isNewYard: (Int, Int) -> Boolean, inTheWay: (Entity) -> Unit): CompletableFuture<Int> {
+        val done = CompletableFuture<Int>()
+        val reach = -EDGE..EDGE
+        // From the outside in, so nobody looks at a hill with a hole in it.
+        val columns = reach.flatMap { x -> reach.map { z -> x to z } }.sortedByDescending { (x, z) -> Earthworks.outside(x, z) }.iterator()
+        var usual: Material? = null
+        var total = 0
+        val trees = HashMap<Block, Boolean>()
+        // One further, to see if there's a lake.
+        onLand(world, fireX + reach.first - 1..fireX + reach.last + 1, fireZ + reach.first - 1..fireZ + reach.last + 1, done) { task ->
+            val top = usual ?: usualTop(world, fireX, fireZ).also { usual = it }
+            var looked = 0
+            var changed = 0
+            while (columns.hasNext() && looked++ < COLUMNS_PER_TICK && changed < LEVELLED_PER_TICK) {
+                val (dx, dz) = columns.next()
+                if (Earthworks.outside(dx, dz) <= 0 && !free(dx, dz)) continue
+                val blocks = column(world, fireX + dx, fireZ + dz, dx, dz, campGround, top, isNewYard(dx, dz)) { isTree(it, fireX, fireZ, trees) }.filter { (block, data) -> block.blockData != data }
+                if (blocks.isEmpty()) continue
+                val box = BoundingBox(fireX + dx.toDouble(), blocks.minOf { it.first.y }.toDouble(), fireZ + dz.toDouble(), fireX + dx + 1.0, blocks.maxOf { it.first.y } + 2.0, fireZ + dz + 1.0)
+                world.getNearbyEntities(box) { (it is LivingEntity || it is Vehicle) && it !is WaterMob && it !is Enemy }.forEach(inTheWay)
+                for ((block, data) in blocks) block.setBlockData(data, false)
+                changed += blocks.size
+            }
+            total += changed
+            if (columns.hasNext()) return@onLand
+            task.cancel()
+            done.complete(total)
+        }
+        return done
+    }
+
+    /** What most of the land is covered with. For where there was water or bare rock. */
+    private fun usualTop(world: World, fireX: Int, fireZ: Int): Material =
+        (-EDGE..EDGE step 5).flatMap { x -> (-EDGE..EDGE step 5).map { z -> world.getBlockAt(fireX + x, surface(world, fireX + x, fireZ + z), fireZ + z).type } }
+            .filter { it in TOPS }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: Material.GRASS_BLOCK
+
+    /** What changes in one column of the land. */
+    private fun column(world: World, x: Int, z: Int, dx: Int, dz: Int, level: Int, usual: Material, isNewYard: Boolean, isTree: (Block) -> Boolean): List<Pair<Block, BlockData>> {
+        if (Earthworks.room(dx, dz) == null) return emptyList()
+        fun at(y: Int) = world.getBlockAt(x, y, z)
+        val now = surface(world, x, z)
+        val wet = at(now).isLiquid
+        val outside = Earthworks.outside(dx, dz)
+        val isCamp = Earthworks.isCamp(dx, dz)
+        // A lake on the slope that's higher than the town keeps its shore, or it runs in. Right next to the town it gets a bank.
+        fun lake() = SIDES.filter { it.modY == 0 && Earthworks.outside(dx + it.modX, dz + it.modZ) > 1 }
+            .mapNotNull { side -> surface(world, x + side.modX, z + side.modZ).takeIf { world.getBlockAt(x + side.modX, it, z + side.modZ).isLiquid } }.maxOrNull() ?: world.minHeight
+        val to = when {
+            outside < 1 || now <= level -> Earthworks.target(now, dx, dz, level)
+            wet && outside > 1 -> now
+            else -> maxOf(Earthworks.target(now, dx, dz, level), minOf(now, lake()))
+        }
+        // Also what's under water counts.
+        val bottom = if (wet) (now downTo maxOf(now - Earthworks.DEEPEST, world.minHeight)).firstOrNull { isGround(at(it)) } ?: now else now
+        val highest = maxOf(now, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE))
+        val air = Material.AIR.createBlockData()
+        val oldStep = isCamp && isStep(at(now + 1))
+        if (now == to && !oldStep && (!wet || outside > 1 || outside == 1 && now <= level)) {
+            // Flat already. Flowers stay, a tree in a new yard doesn't.
+            return if (isNewYard) (highest downTo now + 1).map(::at).filter { !it.type.isAir && (it.y > now + 1 || !it.isPassable || it.type in MARKS) }.map { it to air } else emptyList()
+        }
+        // Nobody loses what's in a chest, also when it got there after we looked.
+        if ((minOf(bottom, to)..highest).any { y -> at(y).let { !isFromNature(it) && (it.getState(false) as? Container)?.let { chest -> (chest as? Lootable)?.lootTable == null && !chest.inventory.isEmpty } == true } }) return emptyList()
+        fun mayGo(block: Block) = when {
+            // The camp has its own pile of wood, and someone can have a wall of it.
+            Tag.LOGS.isTagged(block.type) -> !isCamp && isTree(block)
+            else -> isFromNature(block) || isCamp && isOldPath(block)
+        }
+        if ((isCamp || outside > 0) && (minOf(bottom, to)..highest).any { !mayGo(at(it)) }) return emptyList()
+        val own = at(now).type.takeIf { it in TOPS } ?: usual
+        val below = when (own) {
+            Material.SAND -> Material.SANDSTONE
+            Material.RED_SAND -> Material.RED_SANDSTONE
+            else -> Material.DIRT
+        }.createBlockData()
+        var solid = to
+        while (solid > to - Earthworks.DEEPEST && solid > world.minHeight && !isGround(at(solid))) solid--
+        val fill = (solid + 1..<to).map { at(it) to below } + (1..2).map { at(to - it) }.filter { it.y <= solid && Tag.BASE_STONE_OVERWORLD.isTagged(it.type) }.map { it to below }
+        val top = if (solid == to && at(to).type in TOPS) emptyList() else listOf(at(to) to own.createBlockData())
+        val hasPlant = own == Material.GRASS_BLOCK && !isCamp && Plot.at(dx, dz) == null && Earthworks.hasPlant(x, z)
+        val plant = if (hasPlant) listOf(at(to + 1) to Material.SHORT_GRASS.createBlockData()) else emptyList()
+        return (highest downTo to + 1).map(::at).filter { !it.type.isAir }.map { it to air } + fill + top + plant
+    }
+
+    /** Whether the wood this belongs to has natural leaves. [known] has the answer for what was looked at already, also when half of it is gone by now. */
+    private fun isTree(log: Block, fireX: Int, fireZ: Int, known: MutableMap<Block, Boolean>): Boolean = known[log] ?: run {
+        fun isNear(block: Block) = abs(block.x - fireX) <= EDGE && abs(block.z - fireZ) <= EDGE
+        val group = linkedSetOf(log)
+        val queue = ArrayDeque(listOf(log))
+        while (queue.isNotEmpty() && group.size < MOST_LOGS) {
+            val from = queue.removeFirst()
+            for (dx in -1..1) for (dy in -1..1) for (dz in -1..1) from.getRelative(dx, dy, dz).let { if (isNear(it) && Tag.LOGS.isTagged(it.type) && group.add(it)) queue += it }
+        }
+        val answer = group.any { part -> SIDES.any { side -> part.getRelative(side).let { isNear(it) && isNaturalLeaf(it) } } }
+        for (part in group) known[part] = answer
+        answer
+    }
+
+    private fun isOldPath(block: Block) = isStep(block) || Land.entries.any { it.path == block.type || it.foundation == block.type }
+
+    /** Everything else may be someone's. */
+    private fun isFromNature(block: Block): Boolean {
+        val type = block.type
+        return type.isAir || block.isLiquid || type in TOPS || type in WILD || type != Material.FARMLAND && type != Material.DIRT_PATH && type != Material.PACKED_MUD && isWild(type) || type.key.key.endsWith("_ore") ||
+            Tag.REPLACEABLE.isTagged(type) || Tag.FLOWERS.isTagged(type) || Tag.SAPLINGS.isTagged(type) || Tag.ICE.isTagged(type) || Tag.LOGS.isTagged(type) || isNaturalLeaf(block)
+    }
+
+    /** What someone did in a yard since [copy] was made. Our own posts and sign don't count. */
+    fun work(world: World, fireX: Int, fireZ: Int, plot: Plot, copy: YardCopy, then: (Earthworks.Work) -> Unit): CompletableFuture<Unit> {
+        val xs = fireX + plot.area.x.first..fireX + plot.area.x.last
+        val zs = fireZ + plot.area.z.first..fireZ + plot.area.z.last
+        val done = CompletableFuture<Unit>()
+        onLand(world, xs, zs, done) { task ->
+            task.cancel()
+            var placed = 0
+            var dug = 0
+            var marks = 0
+            for (x in xs) for (z in zs) {
+                val old = ground(copy, x - xs.first, z - zs.first)?.first ?: continue
+                for (y in old - 8..maxOf(copy.top, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE))) {
+                    val block = world.getBlockAt(x, y, z)
+                    val type = block.type
+                    val before = copy.at(x - xs.first, y, z - zs.first).substringBefore('[')
+                    if (type.key.toString() == before) continue
+                    val was = Material.matchMaterial(before)
+                    when {
+                        type in MARKS -> marks++
+                        // Grass comes and goes by itself.
+                        Tag.DIRT.isTagged(type) && was != null && Tag.DIRT.isTagged(was) -> {}
+                        type.isAir || Tag.REPLACEABLE.isTagged(type) && !block.isLiquid || Tag.FLOWERS.isTagged(type) || isNaturalLeaf(block) -> if (was != null && isGround(was)) dug++
+                        else -> placed++
+                    }
+                }
+            }
+            // Four posts of three blocks, and a sign. More is someone's fence.
+            if (marks > 13) placed += marks
+            // In the same tick, so nothing can be built in between.
+            then(Earthworks.Work(placed, dug))
+            done.complete(Unit)
+        }
+        return done
+    }
+
+    /** Whether a yard was flat at this height when [copy] was made. */
+    fun isFlat(plot: Plot, copy: YardCopy, level: Int): Boolean =
+        (0..<plot.area.width).all { x -> (0..<plot.area.depth).all { z -> ground(copy, x, z)?.first == level } }
+
+    /** How high the land is, one number for every [step] blocks, to look at. */
+    fun heights(world: World, fireX: Int, fireZ: Int, step: Int): CompletableFuture<List<List<Int>>> {
+        val found = CompletableFuture<List<List<Int>>>()
+        val reach = EDGE + 4
+        onLand(world, fireX - reach..fireX + reach, fireZ - reach..fireZ + reach, found) { task ->
+            task.cancel()
+            found.complete((-reach..reach step step).map { z -> (-reach..reach step step).map { x -> surface(world, fireX + x, fireZ + z) } })
+        }
+        return found
+    }
+
+    /** Where the land of a town isn't flat, outside the camp, the buildings and the yards that [skip] says are someone's. */
+    fun landProblems(world: World, fireX: Int, fireZ: Int, campGround: Int, skip: (Int, Int) -> Boolean): CompletableFuture<List<String>> {
+        val found = CompletableFuture<List<String>>()
+        val reach = -EDGE..EDGE
+        onLand(world, fireX + reach.first..fireX + reach.last, fireZ + reach.first..fireZ + reach.last, found) { task ->
+            task.cancel()
+            val wrong = ArrayList<String>()
+            for (dx in reach) for (dz in reach) {
+                if (Earthworks.outside(dx, dz) > 0 || Earthworks.isCamp(dx, dz) || skip(dx, dz)) continue
+                val y = surface(world, fireX + dx, fireZ + dz)
+                val block = world.getBlockAt(fireX + dx, y, fireZ + dz)
+                if (y != campGround) wrong += "land ${block.x} ${block.z} is at $y, not $campGround (${block.type.key.key})"
+                else if (block.isLiquid) wrong += "land ${block.x} ${block.z} is ${block.type.key.key}"
+                else if (Plot.at(dx, dz)?.isYard == true) (1..8).map { block.getRelative(BlockFace.UP, it) }.firstOrNull { !it.isPassable && it.type !in MARKS }?.let { wrong += "yard ${it.x} ${it.y} ${it.z} has ${it.type.key.key}" }
+            }
+            found.complete(wrong)
         }
         return found
     }
@@ -400,22 +570,22 @@ class BuildingPlacer(private val plugin: Plugin) {
      * Takes away what's left of trees that stood half on a plot or path, and lets their leaves fall. Only wood with natural leaves
      * that stands on nothing, so never something a player built, and nothing in a yard. The answer is how many logs that were.
      */
-    fun clearHalfTrees(world: World, fireX: Int, fireZ: Int, campGround: Int): CompletableFuture<Int> = trees(world, fireX, fireZ, campGround) { half, leaves ->
+    fun clearHalfTrees(world: World, fireX: Int, fireZ: Int, campGround: Int, skip: (Int, Int) -> Boolean): CompletableFuture<Int> = trees(world, fireX, fireZ, campGround, skip) { half, leaves ->
         for (block in half) block.setType(Material.AIR, true)
         // Blocks are placed without telling the ones next to them, so leaves don't know yet that their tree is gone.
         for (leaf in leaves) if (Tag.LEAVES.isTagged(leaf.type)) leaf.tick()
     }
 
     /** Where half trees are, for tests. */
-    fun halfTrees(world: World, fireX: Int, fireZ: Int, campGround: Int): CompletableFuture<List<String>> {
+    fun halfTrees(world: World, fireX: Int, fireZ: Int, campGround: Int, skip: (Int, Int) -> Boolean): CompletableFuture<List<String>> {
         val found = ArrayList<String>()
-        return trees(world, fireX, fireZ, campGround) { half, _ -> half.mapTo(found) { "half a tree at ${it.x} ${it.y} ${it.z}" } }.thenApply { found }
+        return trees(world, fireX, fireZ, campGround, skip) { half, _ -> half.mapTo(found) { "half a tree at ${it.x} ${it.y} ${it.z}" } }.thenApply { found }
     }
 
-    private fun trees(world: World, fireX: Int, fireZ: Int, campGround: Int, then: (List<Block>, List<Block>) -> Unit): CompletableFuture<Int> {
+    private fun trees(world: World, fireX: Int, fireZ: Int, campGround: Int, skip: (Int, Int) -> Boolean, then: (List<Block>, List<Block>) -> Unit): CompletableFuture<Int> {
         val done = CompletableFuture<Int>()
-        val reach = -Plot.REACH..Plot.REACH
-        val columns = reach.flatMap { x -> reach.map { z -> x to z } }.filter { (x, z) -> Plot.at(x, z) == null && !Plot.CAMP.contains(x, z) }.iterator()
+        val reach = -EDGE..EDGE
+        val columns = reach.flatMap { x -> reach.map { z -> x to z } }.filter { (x, z) -> !skip(x, z) && !Plot.CAMP.contains(x, z) }.iterator()
         val logs = HashSet<Block>()
         val leaves = ArrayList<Block>()
         onLand(world, fireX + reach.first..fireX + reach.last, fireZ + reach.first..fireZ + reach.last, done) { task ->
@@ -445,7 +615,7 @@ class BuildingPlacer(private val plugin: Plugin) {
         return (-1..1).any { dx -> (-1..1).any { dz ->
             val x = log.x + dx - fireX
             val z = log.z + dz - fireZ
-            x !in -Plot.REACH..Plot.REACH || z !in -Plot.REACH..Plot.REACH ||
+            x !in -EDGE..EDGE || z !in -EDGE..EDGE ||
                 Plot.at(x, z)?.isYard == true && (-1..1).any { dy -> Tag.LOGS.isTagged(log.getRelative(dx, dy, dz).type) }
         } }
     }
@@ -614,6 +784,20 @@ class BuildingPlacer(private val plugin: Plugin) {
         /** A house takes a few seconds, so you can watch it appear. */
         const val BLOCKS_PER_TICK = 8
         const val HEADROOM = 3
+        /** As far as the slope around a town goes. */
+        const val EDGE = Plot.REACH + Earthworks.SLOPE
+        /** Making the land flat: a hill is gone in about half a minute. */
+        const val LEVELLED_PER_TICK = 80
+        /** More than the biggest tree. */
+        const val MOST_LOGS = 600
+        /** The ground you walk on in the wild. Anything else gets the usual one on top. */
+        val TOPS = setOf(Material.GRASS_BLOCK, Material.PODZOL, Material.MYCELIUM, Material.COARSE_DIRT, Material.SAND, Material.RED_SAND, Material.SNOW_BLOCK, Material.MUD, Material.MOSS_BLOCK)
+        val WILD = setOf(Material.GRAVEL, Material.CLAY, Material.CALCITE, Material.POWDER_SNOW, Material.CACTUS, Material.CACTUS_FLOWER, Material.SUGAR_CANE, Material.BAMBOO, Material.BAMBOO_SAPLING, Material.PUMPKIN, Material.MELON,
+            Material.BEE_NEST, Material.BROWN_MUSHROOM, Material.RED_MUSHROOM, Material.BROWN_MUSHROOM_BLOCK, Material.RED_MUSHROOM_BLOCK, Material.MUSHROOM_STEM, Material.SWEET_BERRY_BUSH, Material.COCOA,
+            Material.LILY_PAD, Material.KELP, Material.KELP_PLANT, Material.MAGMA_BLOCK, Material.OBSIDIAN, Material.MANGROVE_ROOTS, Material.MUDDY_MANGROVE_ROOTS, Material.AZALEA, Material.FLOWERING_AZALEA, Material.MOSS_CARPET, Material.BIG_DRIPLEAF,
+            Material.BIG_DRIPLEAF_STEM, Material.SMALL_DRIPLEAF, Material.POINTED_DRIPSTONE, Material.DRIPSTONE_BLOCK, Material.COBWEB, Material.PINK_PETALS, Material.WILDFLOWERS, Material.LEAF_LITTER, Material.FIREFLY_BUSH)
+        /** Our own posts and sign. */
+        val MARKS = setOf(Material.OAK_FENCE, Material.LANTERN, Material.OAK_SIGN)
         /** Clearing a yard: half a minute at most. */
         const val LOOKED_AT_PER_TICK = 3000
         const val CLEARED_PER_TICK = 100

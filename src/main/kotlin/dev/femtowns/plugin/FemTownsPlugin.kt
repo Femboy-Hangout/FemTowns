@@ -295,7 +295,7 @@ class FemTownsPlugin : JavaPlugin() {
             } }, null)
         }, this)
         // After the camp's own guard, and before anyone gets to build: that's given when Lands is ready.
-        server.pluginManager.registerEvents(YardGuard(this, towns).also { yards = it }, this)
+        server.pluginManager.registerEvents(YardGuard(this, towns, builds).also { yards = it }, this)
         server.pluginManager.registerEvents(watcher, this)
         watcher.start()
         this.camps = camps

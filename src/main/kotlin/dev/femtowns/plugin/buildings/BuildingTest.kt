@@ -2,6 +2,8 @@ package dev.femtowns.plugin.buildings
 
 import dev.femtowns.plugin.FemTownsPlugin
 import dev.femtowns.plugin.camps.Camp
+import net.kyori.adventure.text.Component
+import org.bukkit.World
 import org.bukkit.command.CommandSender
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -31,12 +33,16 @@ class BuildingTest(private val plugin: FemTownsPlugin) {
         say(sender, "${if (town == null) "building at" else "checking"} camp ${camp.id}")
         val construction = plugin.construction
         val built: CompletableFuture<Pair<Build, Int>> = if (town != null) CompletableFuture.completedFuture(builds.of(camp.id) to 0)
-        else construction.prepare(world, camp, y, stage, builds.of(camp.id))
+        else drawHeights(sender, world, camp, y, "before").thenCompose { construction.prepare(world, camp, y, stage, builds.of(camp.id)) }
             .thenCompose { ready -> builds.change(camp.id) { it.copy(levels = ready.levels) } }
             .thenApply { it.copy(land = land, colour = colour) }
-            .thenCompose { build -> construction.build(world, camp, y, build, stage).thenApply { build to it } }
+            .thenCompose { build ->
+                construction.openLand(world, camp, y, stage, build, builds, listOf(Component.text("Town yard"))).thenCompose { flat ->
+                    construction.build(world, camp, y, build, stage, builds).thenApply { build to flat + it }
+                }
+            }
         built.thenCompose { (build, changed) ->
-            construction.problems(world, camp, y, build, stage).thenApply { wrong ->
+            construction.problems(world, camp, y, build, stage, builds, town != null).thenCompose { wrong -> drawHeights(sender, world, camp, y, "after").thenApply { wrong } }.thenApply { wrong ->
                 wrong.take(MOST_LINES).forEach { say(sender, "buildtest ${camp.id}: $it") }
                 val steps = build.levels.entries.joinToString { (plot, level) -> "$plot ${level - (y - 1)}" }
                 say(sender, "buildtest ${camp.id} done: changed=$changed problems=${wrong.size} land=${build.land} heights: $steps")
@@ -48,6 +54,12 @@ class BuildingTest(private val plugin: FemTownsPlugin) {
             plugin.logger.log(Level.WARNING, "The building test at camp ${camp.id} failed", error)
         }
     }
+
+    /** A little map of how high the land is, in blocks above or below the campfire. */
+    private fun drawHeights(sender: CommandSender, world: World, camp: Camp, y: Int, title: String): CompletableFuture<Unit> =
+        plugin.construction.heights(world, camp, 4).thenApply { rows ->
+            for (row in rows) say(sender, "heights ${camp.id} $title:${row.joinToString("") { (it - (y - 1)).toString().padStart(4) }}")
+        }
 
     private fun say(to: CommandSender, text: String) = to.sendPlainMessage("[FemTowns] $text")
 

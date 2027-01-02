@@ -85,12 +85,24 @@ class BuildRegistry(private val database: Database) {
         db.prepareStatement("INSERT INTO ft_yards (camp, plot, ground) VALUES (?, ?, ?)").use { it.setInt(1, camp); it.setString(2, plot.name); it.setBytes(3, ground()); it.executeUpdate() }
     }.thenAccept { copied.merge(camp, setOf(plot)) { a, b -> a + b } }.thenApply { }
 
+    /** Nobody can build in it until there's a new copy. Closed right away, and then in the database. */
+    fun closeYard(camp: Int, plot: Plot): CompletableFuture<Unit> {
+        copied.computeIfPresent(camp) { _, yards -> yards - plot }
+        marked.computeIfPresent(camp) { _, yards -> yards - plot }
+        return database.run { db ->
+            db.prepareStatement("DELETE FROM ft_yards WHERE camp = ? AND plot = ?").use { it.setInt(1, camp); it.setString(2, plot.name); it.executeUpdate() }
+        }.thenApply { }
+    }
+
     fun ground(camp: Int, plot: Plot): CompletableFuture<ByteArray?> = database.run { db ->
         db.prepareStatement("SELECT ground FROM ft_yards WHERE camp = ? AND plot = ?").use {
             it.setInt(1, camp); it.setString(2, plot.name)
             it.executeQuery().use { rows -> if (rows.next()) rows.getBytes(1) else null }
         }
     }
+
+    /** A yard that's still being made flat, so nobody can build in it yet. */
+    fun isClosed(camp: Int, plot: Plot) = plot in of(camp).levels && plot !in copies(camp)
 
     fun of(camp: Int): Build = byCamp[camp] ?: Build(camp)
 

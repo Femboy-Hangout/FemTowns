@@ -240,15 +240,15 @@ class UpkeepIT {
         // Turning each layer into something else says how many blocks were right.
         fun count(y1: Int, y2: Int, kind: String) = Regex("filled ([\\d,]+)").find(s.console("execute in minecraft:overworld run fill $x1 $y1 $z1 $x2 $y2 $z2 minecraft:glass replace minecraft:$kind", "filled|No blocks"))?.groupValues?.get(1)?.replace(",", "")?.toInt() ?: 0
         assertEquals(listOf(256, 512, 256, 256 * 70), listOf(count(-64, -64, "bedrock"), count(-63, -62, "dirt"), count(-61, -61, "grass_block"), count(floor, floor + 69, "air")), "Not the way it was")
-        // Nothing around it changed, and it's for sale again.
-        s.server.sendConsoleCommand("femtowns buildtest ${camp.number} plains")
-        assertTrue("problems=0 " in s.server.awaitLog(Regex("buildtest ${camp.number} (done|failed)"), Duration.ofSeconds(90), from).substringAfterLast("buildtest ${camp.number} done"), "The houses changed")
         // Counting made it all glass, and posts only go on the ground that was there.
         fill("$x1 -64 $z1", "$x2 -64 $z2", "bedrock"); fill("$x1 -63 $z1", "$x2 -62 $z2", "dirt"); fill("$x1 -61 $z1", "$x2 -61 $z2", "grass_block")
         fill("$x1 $floor $z1", "$x2 ${floor + 69} $z2", "air")
         s.buy(rival, camp, "Ash", money = 3500)
         Thread.sleep(3000)
         for ((dx, dz) in listOf(17 to 17, 32 to 32)) assertTrue(s.hasPost(camp, dx, dz), "No post at $dx $dz for the next founder")
+        // Nothing around it changed.
+        s.server.sendConsoleCommand("femtowns buildtest ${camp.number} plains")
+        assertTrue("problems=0 " in s.server.awaitLog(Regex("buildtest ${camp.number} (done|failed)"), Duration.ofSeconds(90), from).substringAfterLast("buildtest ${camp.number} done"), "The houses changed")
         println("PASS the yard is cleared")
     }
 }
