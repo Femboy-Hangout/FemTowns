@@ -215,7 +215,7 @@ Paths through the camp over hills (0.12.1):
 | Done | How |
 | --- | --- |
 | ✅ | 20,000 random hills: never more than one step at a time, level where the path along the buildings starts, and nothing changes the second time (`PathsTest`) |
-| ⏳ | On a real server: a hill of three on the way out of the camp, and camps the world made by itself, also where part of a hill hangs over the camp (`BuildingsIT`) |
+| ✅ | On a real server: a hill of three on the way out of the camp, and camps the world made by itself, also where part of a hill hangs over the camp (`BuildingsIT`) |
 | ⬜ | By hand, on Java and Bedrock |
 
 Lantern posts and signs at the yards (0.12.1):

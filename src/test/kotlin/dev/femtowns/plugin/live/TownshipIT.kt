@@ -145,9 +145,19 @@ class TownshipIT {
         return Regex("pass_count (\\d+)").find(count)?.groupValues?.get(1)?.toInt() ?: 0
     }
 
+    /** Which horses there are around the town and where, from the fire. To see what's wrong when there's one too many. */
+    private fun allHorses(staff: FakePlayerClient): String {
+        val chat = staff.chatCount()
+        for (data in listOf("Pos", "BukkitValues")) { staff.sendCommand("execute in minecraft:overworld as @e[type=horse,x=${camp.x},y=$floor,z=${camp.z},distance=..60] run data get entity @s $data"); Thread.sleep(1500) }
+        return "fire at ${camp.x} ${camp.z}\n" + staff.chatSince(chat).joinToString("\n")
+    }
+
     private fun horses(staff: FakePlayerClient, founder: FakePlayerClient, visitor: FakePlayerClient) {
-        fun inStable(): Int { s.put("Staff", camp.x + 3, camp.z - 13, 13_000); return horses(staff, 2, -30, 11, 14) }
+        // Only the ones for sale: wild horses walk around there, and the camp has its own.
+        val forSale = ",nbt={BukkitValues:{\"femtowns:camp\":${camp.number}}}" + (1..2).joinToString("") { ",nbt=!{BukkitValues:{\"femtowns:role\":\"horse$it\"}}" }
+        fun inStable(): Int { s.put("Staff", camp.x + 3, camp.z - 13, 13_000); return horses(staff, 2, -30, 11, 14, forSale) }
         assertEquals(3, inStable())
+        println("PASS? before: ${allHorses(staff)}")
         s.run("clear Founder"); s.run("clear Rival"); s.run("eco set Rival 1000"); s.run("eco set Founder 0", 500)
 
         // The founder's free one, clicked twice.
@@ -169,7 +179,9 @@ class TownshipIT {
         s.heard(visitor, chat, "Take good care of it")
         assertEquals(750, s.balance(visitor))
         assertEquals(1, visitor.countItems())
-        assertEquals(2, inStable(), "It's still in the stall")
+        val left = inStable()
+        println("PASS? after selling one: ${allHorses(staff)}")
+        assertEquals(2, left, "It's still in the stall")
         val second = s.press(visitor, stablehand(visitor, "Stable")!!, "horse", "Stable")
         chat = visitor.chatCount()
         visitor.clickContainerSlot(second, TownScenes.YES)

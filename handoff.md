@@ -27,8 +27,10 @@ Travellers set up camp in the wild, a player pays to become the founder, and the
 ## Tests for 0.12.1
 
 - CI on GitHub runs everything that works without Lands, on Paper and Folia. `BuildingsIT` is one of those now, it gets LuckPerms from Modrinth. New work goes to the `test` branch first, and to `main` once it passes there.
-- On Paper with Lands, before the stairs were added: `UpdateIT` (towns from 0.4.0 and 0.12.0), `TownshipIT`, `UpkeepIT` and `YardEdgeIT` pass.
-- Still to do with Lands before a release: `UpdateIT` and `TownshipIT` again with the stairs in it, and the posts on Folia.
+- CI passed on Paper and Folia, first try: the quick tests, `BuildingsIT` with the hills, and `GroundworkIT` without Lands. The rest is skipped there.
+- On Paper with Lands: `UpdateIT` (towns from 0.4.0 and 0.12.0) and `TownshipIT` pass with the stairs in it. `UpkeepIT` and `YardEdgeIT` passed just before the stairs, and weren't run again.
+- `TownshipIT` failed once on a sold horse that still seemed to be in its stall, and passed twice after that. Probably a wild horse or one of the camp that walked by: it counted every horse there, and now only the ones for sale.
+- Still to do with Lands before a release: the posts on Folia. Nobody has tried them on Bedrock yet.
 
 ## Tests for 0.12.0
 
