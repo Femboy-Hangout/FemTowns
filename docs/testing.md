@@ -39,6 +39,8 @@ One live server needs about 3 GB of free memory, so never run two at once.
 
 CI runs the unit tests, `GroundworkIT` and `BuildingsIT` on Paper 26.4.1 and Folia 26.3, on a server without Lands. `BuildingsIT` downloads LuckPerms there, and checks its hash. The tests with Lands are run by hand before every release.
 
+`BuildingsIT` fails when something lies on the ground after building. `Drops` says what's fine: what falls from leaves, and at most 3 wheat seeds in a town, because grass leaves those by chance. Seeds at the farm always fail, they're from its wheat. Don't allow more there without knowing where it comes from.
+
 There's no Folia 26.4 yet, so FemTowns can't be called tested on it.
 
 ### Trying it on the test server

@@ -28,9 +28,6 @@ class BuildingsIT {
         return done to wrong
     }
 
-    /** Leaves that fall leave saplings, sticks and apples, like after chopping a tree. */
-    private fun withoutLeaves(wrong: List<String>) = wrong.filterNot { Regex("dropped (\\w+_sapling|stick|apple)$").containsMatchIn(it) }
-
     /** On flat land, but one has a hill, a pond and trees in the way. */
     @Test
     fun `every kind of land`() {
@@ -113,7 +110,7 @@ class BuildingsIT {
 
                 val (done, wrong) = s.build(camp.number, "plains", "red")
                 assertTrue("done" in done, done)
-                assertEquals(emptyList(), withoutLeaves(wrong))
+                assertEquals(emptyList(), Drops.mistakes(wrong))
                 assertEquals(listOf("air", "air"), listOf(at(-15, 8, 28), at(-16, 8, 28)), "Half a tree is left")
                 assertEquals(listOf("oak_log", "oak_log", "oak_log", "oak_leaves"), listOf(at(-35, 0, 24), at(-35, 5, 24), at(-37, 6, 12), at(-37, 7, 12)), "It took away what should stay")
                 // Its leaves fall like after chopping a tree. Faster here.
@@ -202,7 +199,7 @@ class BuildingsIT {
                     lands += land
                     val (done, wrong) = s.build(number, land, "red")
                     println("PASS? near $biome: camp $number at $x $z is $land")
-                    bad += withoutLeaves(wrong)
+                    bad += Drops.mistakes(wrong)
                     if ("done" !in done) bad += done
                 }
                 assertTrue(lands.size >= 2, "Only $lands")

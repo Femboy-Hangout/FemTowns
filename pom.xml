@@ -5,7 +5,7 @@
 
     <groupId>dev.femtowns</groupId>
     <artifactId>femtowns</artifactId>
-    <version>0.13.2</version>
+    <version>0.13.3</version>
     <name>FemTowns</name>
     <description>Traveller camps you can claim and grow into towns, for Paper and Folia.</description>
 
