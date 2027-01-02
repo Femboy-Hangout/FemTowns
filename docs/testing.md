@@ -226,7 +226,8 @@ Flat land (0.13.0):
 | Done | How |
 | --- | --- |
 | ✅ | The whole town is level, you can walk up the slope everywhere, it never reaches land someone else can claim, and a new town has no steps (`EarthworksTest`, `PathsTest`) |
-| ⬜ | On a real server: a yard on a hill, one in a hole, a pond, and seven towns in natural land. Everything is level and the second time nothing changes (`BuildingsIT`) |
+| ⬜ | Camps only where less than a quarter of the land is steep (`CampTest` has the rule, `BuildingsIT` the seven places) |
+| ✅ | On a real server: a yard on a hill, one in a hole, a pond, and seven towns in natural land. Everything is level and the second time nothing changes (`BuildingsIT`) |
 | ⬜ | With Lands: growing (`TownshipIT`), and a yard on a hill from 0.12.0 that nobody used (`UpdateIT`) |
 | ⬜ | By hand, on Java and Bedrock: does it look good, and is the slope nice to walk on |
 

@@ -44,6 +44,14 @@ class CampTest {
     }
 
     @Test
+    fun `hills are fine for a camp, a mountain isn't`() {
+        // A hill of eighteen along one side of nine, and a town halfway up a mountain.
+        assertTrue(CampSpots.steep(List(72) { 3 } + List(9) { 18 }) <= CampSpots.MOST_STEEP)
+        assertTrue(CampSpots.steep(List(81) { (it / 9 - 4) * 8 }) > CampSpots.MOST_STEEP)
+        assertTrue(CampSpots.steep(List(50) { 0 } + List(31) { -30 }) > CampSpots.MOST_STEEP)
+    }
+
+    @Test
     fun `a camp told about many times is one camp, also after a restart`() {
         registry { camps -> repeat(4) { camps.note(world, 100, -200) }; assertEquals(1, camps.inWorld(world).size) }
         registry { camps ->

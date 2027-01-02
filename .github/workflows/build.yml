@@ -20,7 +20,8 @@ jobs:
         platform: [paper, folia]
         # Building whole towns takes longest, so that runs next to the rest.
         part:
-          - { name: hills, tests: 'BuildingsIT#*natural*' }
+          - { name: hills-near, tests: 'BuildingsIT#*start*' }
+          - { name: hills-far, tests: 'BuildingsIT#*away*' }
           - { name: lands, tests: 'BuildingsIT#*kind*' }
           - { name: rest, tests: '*IT,!BuildingsIT#*natural*,!BuildingsIT#*kind*' }
         include:

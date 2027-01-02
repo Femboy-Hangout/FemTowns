@@ -16,6 +16,7 @@ Under `src/main/kotlin/dev/femtowns/plugin/`:
 | `camps/CampsBootstrap.kt` | Adds the data pack with the camps before the worlds load |
 | `camps/Camp.kt`, `camps/CampRegistry.kt` | What a camp is, and the list of them, in memory and in the database |
 | `camps/CampWatcher.kt` | Notes camps in new land, and sees when a player is near one: the smell, finding it, and `CampFolk` |
+| `camps/CampSpots.kt` | Keeps camps off steep mountains, before the land is made |
 | `camps/CampFolk.kt` | Puts the villagers and horses there, each exactly once |
 | `camps/CampGuard.kt` | Nobody can change a camp or touch its villagers and horses |
 | `camps/CampsCommand.kt`, `camps/CampStaff.kt` | `/camps`, and what staff can do |

@@ -8,6 +8,7 @@ import dev.femtowns.plugin.buildings.Post
 import dev.femtowns.plugin.camps.CampFolk
 import dev.femtowns.plugin.camps.CampGuard
 import dev.femtowns.plugin.camps.CampRegistry
+import dev.femtowns.plugin.camps.CampSpots
 import dev.femtowns.plugin.camps.CampStaff
 import dev.femtowns.plugin.camps.CampWatcher
 import dev.femtowns.plugin.camps.CampsCommand
@@ -297,6 +298,7 @@ class FemTownsPlugin : JavaPlugin() {
         // After the camp's own guard, and before anyone gets to build: that's given when Lands is ready.
         server.pluginManager.registerEvents(YardGuard(this, towns, builds).also { yards = it }, this)
         server.pluginManager.registerEvents(watcher, this)
+        server.pluginManager.registerEvents(CampSpots(this, watcher.structure), this)
         watcher.start()
         this.camps = camps
         campStaff = CampStaff(this, camps, folk, watcher)

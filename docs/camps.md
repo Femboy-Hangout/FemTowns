@@ -17,6 +17,7 @@ Small traveller camps that appear in new land, like villages do. Buy one and it'
 
 - **Only in land that's made after FemTowns is installed.** Land that already exists doesn't get any.
 - In the overworld, in every biome where villages can be: plains, desert, savanna, snowy plains, taiga and the like. Biomes from other packs count too, if the pack lets villages generate there.
+- Not on steep mountains. A town is flat, so it would end at a cliff there. When more than a quarter of the land is over 12 blocks higher or lower than the campfire, there's no camp, and the console says so. Hills are fine.
 - Not within 10 chunks of a spot where a village could be. Other structures aren't checked.
 - The aim is one about every 2,000 blocks. How often you really find one depends on how much ocean and mountain there is.
 

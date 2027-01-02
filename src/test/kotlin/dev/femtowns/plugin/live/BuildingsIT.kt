@@ -159,9 +159,15 @@ class BuildingsIT {
         }
     }
 
-    /** At camps the world made by itself, with its own hills, trees and water. */
+    /** The nearest ones, and then one near every kind of land. In two parts, so they can run next to each other. */
     @Test
-    fun `in natural land`() {
+    fun `in natural land near the start`() = inNaturalLand(listOf(null, null, "forest", "taiga"))
+
+    @Test
+    fun `in natural land further away`() = inNaturalLand(listOf("savanna", "desert", "snowy_plains"))
+
+    /** At camps the world made by itself, with its own hills, trees and water. */
+    private fun inNaturalLand(biomes: List<String?>) {
         val s = TownScenes(normalWorld = true, needsLands = false)
         s.server.use { server ->
             server.start()
@@ -176,9 +182,8 @@ class BuildingsIT {
                 if (System.getProperty("live.platform") == "paper") s.console("tick rate 60", "target tick rate")
                 val bad = ArrayList<String>()
                 s.run("lp user Staff permission set minecraft.command.* true", 1500)
-                // The nearest ones, and then one near every kind of land.
                 val lands = HashSet<String>()
-                for (biome in listOf(null, null, "taiga", "savanna", "desert", "snowy_plains", "forest")) {
+                for (biome in biomes) {
                     if (biome != null) {
                         val found = s.console("execute in minecraft:overworld positioned 0 64 0 run locate biome minecraft:$biome", "nearest minecraft:$biome.* is at|Could not find")
                         val (x, z) = checkNotNull(Regex("\\[(-?\\d+), (?:~|-?\\d+), (-?\\d+)]").find(found)) { "No $biome: $found" }.destructured
@@ -200,8 +205,12 @@ class BuildingsIT {
                     bad += withoutLeaves(wrong)
                     if ("done" !in done) bad += done
                 }
-                assertTrue(lands.size >= 3, "Only $lands")
+                assertTrue(lands.size >= 2, "Only $lands")
                 assertEquals(emptyList(), bad)
+                val steep = server.readLog().lines().filter { "too steep for a town" in it }
+                println("PASS no camp at ${steep.size} steep places")
+                java.io.File("target/heights.txt").appendText("# ${steep.size} steep places without a camp\n${steep.take(5).joinToString("\n") { it.substringAfter("No camp ") }}\n")
+                assertTrue("how steep land is" !in server.readLog(), "It can't see how steep the land is")
             } finally { staff.close() }
             server.stopAndAssertClean()
         }

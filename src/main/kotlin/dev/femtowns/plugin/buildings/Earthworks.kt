@@ -16,7 +16,7 @@ object Earthworks {
      */
     const val SLOPE = 14
     /** How deep holes and lakes are filled. Below that the town just hangs over it. */
-    const val DEEPEST = 24
+    const val DEEPEST = 40
     /** How far the ground of the camp itself goes, up to the path along the buildings. Something stands there, so only bare ground changes. */
     const val CAMP = 13
 
